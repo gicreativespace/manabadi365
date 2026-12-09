@@ -659,6 +659,21 @@ function opts3(ans, pool, n = 3) {
   return shuf([ans, ...pick(uniq(pool).filter(x => x !== ans), n - 1)]);
 }
 
+
+function seedTasks(tasks,cls,lvl,dayNum,subId){
+  return tasks.map((task,index)=>{
+    const original=task.fn;
+    task.fn=()=>{
+      const oldRandom=Math.random;
+      let state=(Math.imul(cls+17,73856093)^Math.imul(lvl+29,19349663)^Math.imul(dayNum+41,83492791)^Math.imul(index+7,2654435761)^String(subId).split('').reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619),2166136261))>>>0;
+      if(!state)state=0x6d2b79f5;
+      Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+      try{return original();}finally{Math.random=oldRandom;}
+    };
+    return task;
+  });
+}
+
 function setClass(c) { S.cls = c; save(); route(); }
 function setLevel(l) { S.lvl = l; save(); route(); }
 
@@ -711,7 +726,7 @@ function getTasksFor(cls, lvl, dayNum, subId) {
       { id: `ma_${cls}_${lvl}_${dayNum}_4`, icon: '➕', te: cls <= 2 ? 'కూడిక & తీసివేత ఆట' : 'ఎక్కాలు · +, −, ×, ÷ సాధన', en: cls <= 2 ? 'Addition & Subtraction' : 'Tables & 4 Operations (+, −, ×, ÷)', descTe: 'సూరి-గిరితో లెక్కల సవాలు', descEn: 'Interactive arithmetic & multiplication tables', fn: () => runMathOpsGame(cls, lvl, `ma_${cls}_${lvl}_${dayNum}_4`) },
       { id: `ma_${cls}_${lvl}_${dayNum}_5`, icon: '💰', te: 'డబ్బు, సమయం & కొలతలు', en: 'Money, Time & Measurements', descTe: 'రోజువారీ జీవిత గణితం', descEn: 'Coins, clocks & real-life units', fn: () => runMathLifeGame(cls, `ma_${cls}_${lvl}_${dayNum}_5`) }
     ];
-    return tasks;
+    return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
   if (subId === 'te') {
@@ -725,7 +740,7 @@ function getTasksFor(cls, lvl, dayNum, subId) {
       { id: `te_${cls}_${lvl}_${dayNum}_3`, icon: '🔤', te: 'గుణింతాలు & వత్తులు ఆట', en: 'Guninthalu & Vatthulu Builder', descTe: 'గుణింత గుర్తులు & ద్విత్వాక్షర పదాలు', descEn: 'Build Guninthalu & Vatthulu words', fn: () => runTeluguGuninthaluVatthuGame(lvl, `te_${cls}_${lvl}_${dayNum}_3`) },
       { id: `te_${cls}_${lvl}_${dayNum}_4`, icon: '📜', te: 'వ్యతిరేక పదాలు & నీతి పద్యాలు', en: 'Opposites & Moral Poems', descTe: 'వేమన / సుమతీ పద్యాలు & వ్యతిరేక పదాలు', descEn: 'Telugu opposites & classic moral verses', fn: () => runTeluguPoemOppGame(`te_${cls}_${lvl}_${dayNum}_4`) }
     ];
-    return tasks;
+    return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
   if (subId === 'en') {
@@ -739,18 +754,19 @@ function getTasksFor(cls, lvl, dayNum, subId) {
       { id: `en_${cls}_${lvl}_${dayNum}_3`, icon: '🃏', te: 'Memory Pairs & Word Builder', en: 'Funny Pairs & Word Builder', descTe: 'జతలు కనుగొనండి & పదం కట్టండి', descEn: 'Flip matching pairs & spell words', fn: () => runEnglishFunnyMatchGame(words, `en_${cls}_${lvl}_${dayNum}_3`) },
       { id: `en_${cls}_${lvl}_${dayNum}_4`, icon: '💬', te: 'Opposites & Daily Conversation', en: 'Opposites & Polite Conversation', descTe: 'రోజువారీ సంభాషణ & వ్యతిరేక పదాలు', descEn: 'Everyday English greetings & opposites', fn: () => runEnglishConvGame(`en_${cls}_${lvl}_${dayNum}_4`) }
     ];
-    return tasks;
+    return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
   /* EVS & General Awareness */
   const topics = DMB_DATA.evs.topics;
   const topic = topics[(dayNum + cls) % topics.length];
   const reel = DMB_DATA.evs.reels[(dayNum + lvl) % DMB_DATA.evs.reels.length];
-  return [
+  const tasks = [
     { id: `ev_${cls}_${lvl}_${dayNum}_1`, icon: topic.icon, te: topic.te, en: topic.en, descTe: 'బొమ్మలతో నేర్చుకుని ప్రశ్నలకు జవాబు చెప్పండి', descEn: 'Explore visual cards & solve quiz', fn: () => runEvsTopicGame(topic, `ev_${cls}_${lvl}_${dayNum}_1`) },
     { id: `ev_${cls}_${lvl}_${dayNum}_2`, icon: reel.icon, te: reel.te, en: reel.en, descTe: 'సూరి & గిరి నిజ జీవిత అవగాహన రీల్', descEn: 'Interactive Suri & Giri real-life awareness reel', fn: () => runSuriGiriReel(reel, `ev_${cls}_${lvl}_${dayNum}_2`) },
     { id: `ev_${cls}_${lvl}_${dayNum}_3`, icon: '🌍', te: 'ఖండాలు, మహాసముద్రాలు & మన ప్రకృతి క్విజ్', en: 'World, Continents, Oceans & Nature Quiz', descTe: 'సూర్యుడు, భూమి, కూరగాయలు, శరీర భాగాలు', descEn: 'Mixed EVS & general awareness challenge', fn: () => runEvsMixedQuiz(`ev_${cls}_${lvl}_${dayNum}_3`) }
   ];
+  return seedTasks(tasks,cls,lvl,dayNum,subId);
 }
 
 /* ---- Game Overlay Wrapper with Auto-Advance, Gentle Guidance, Skip & Celebration ---- */
@@ -790,8 +806,29 @@ function skipEntireTask(taskId) {
   closeG();
 }
 
+
+function completeDayIfReady(dayNum){
+  if(S.doneDays[dayNum])return false;
+  const tasks=DMB_DATA.subjects.flatMap(subject=>getTasksFor(S.cls,S.lvl,dayNum,subject.id));
+  if(!tasks.length||!tasks.every(task=>!!S.doneTasks[task.id]))return false;
+  S.doneDays[dayNum]=1;S.stars+=5;recordActivity();save();return true;
+}
+function showDayComplete(dayNum){
+  const msg=T('ఈరోజు పని పూర్తయింది! చాలా బాగా చేశారు. రేపు మళ్ళీ కలుద్దాం!','Today’s work is complete! Wonderful effort. We’ll meet again tomorrow!');
+  gb.innerHTML=`
+    <div class="card" style="padding:20px 14px;text-align:center">
+      <div style="display:flex;align-items:flex-end;justify-content:center;gap:16px"><img src="${IMG.suri}" alt="Suri" style="height:142px;width:auto;object-fit:contain"><img src="${IMG.giri}" alt="Giri" style="height:128px;width:auto;object-fit:contain"></div>
+      <div style="font-size:23px;font-weight:900;color:var(--gd);margin-top:8px">${T('🏆 ఈరోజు పని పూర్తయింది!','🏆 Today’s Work Is Complete!')}</div>
+      <p style="font-size:16px;font-weight:800;color:var(--gdeep);line-height:1.55">${msg}</p>
+      <div class="pill" style="font-size:15px;padding:7px 14px">⭐ +5 ${T('రోజు పూర్తి బోనస్','Day Completion Bonus')}</div>
+      <div style="margin-top:16px"><button class="btn xl" onclick="closeG()">${T('సరే · ధన్యవాదాలు','Done · Thank You')} ✓</button></div>
+    </div>`;
+  say(msg,isTeLang()?'te-IN':'en-IN');
+}
+
 function finishGame(sc, total, taskId, skippedCount = 0) {
   markTaskDone(taskId, Math.max(1, sc));
+  if(completeDayIfReady(S.activeDay)){showDayComplete(S.activeDay);return;}
   const praise = sgRandomPraise();
   const charImg = praise.who === 'suri' ? IMG.suri : IMG.giri;
   gb.innerHTML = `
@@ -886,72 +923,37 @@ function runMCQ(title, qs, taskId, helpTe, helpEn) {
 }
 
 /* ---- 1. Finger/Mouse Tracing Canvas Engine (Numbers, Telugu, English) ---- */
-function runTracingGame(title, chars, taskId) {
-  run(() => {
-    openG(
-      title,
-      'చుక్కల ఆకారం మీద వేలితో లేదా మౌస్‌తో నెమ్మదిగా దిద్దండి. పూర్తయ్యాక "తరువాత" నొక్కండి!',
-      'Trace over the dotted guide with your finger or mouse, then tap Next!'
-    );
-    let i = 0, sc = 0, skipped = 0;
-    function renderTrace() {
-      if (i >= chars.length) return finishGame(sc, chars.length, taskId, skipped);
-      const ch = chars[i];
-      const isTe = /[\u0C00-\u0C7F]/.test(ch);
-      gb.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="score">${i + 1} / ${chars.length}</span>
-          <button class="btn-skip" id="trSkip">⏭ ${T('దాటవేయి', 'Skip')}</button>
-        </div>
-        <div class="prompt">${T('చుక్కల గీతలపై వేలితో రాయండి ✍️', 'Trace along the dotted shape ✍️')}</div>
+function runTracingGame(title,chars,taskId) {
+  run(()=>{
+    openG(title,'చుక్కల గీతలపై మాత్రమే వేలితో నెమ్మదిగా రాయండి. అక్షర ఆకారం సరిగ్గా పూర్తయిన తర్వాతే తదుపరి అక్షరానికి వెళ్తారు.','Write only on the dotted guide. Complete the letter shape correctly to unlock the next letter.');
+    let i=0,sc=0;
+    function renderTrace(){
+      if(i>=chars.length)return finishGame(sc,chars.length,taskId,0);
+      const ch=chars[i],isTe=/[\u0C00-\u0C7F]/.test(ch);
+      gb.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="score">${i+1} / ${chars.length}</span><span class="pill" id="tracePct">0%</span></div>
+        <div class="prompt">${T('డాట్స్ ఉన్న అక్షర గీతలపైనే రాయండి ✍️','Trace only on the dotted letter guide ✍️')}</div>
         <canvas id="tcv" width="320" height="280"></canvas>
-        <div class="row" style="margin-top:12px">
-          <button class="btn2" id="trClear">🧽 ${T('తుడుపు', 'Clear')}</button>
-          <button class="btn" id="trDone">✓ ${T('పూర్తయింది · తరువాత', 'Done · Next')} ➡</button>
-        </div>`;
-      const c = $('#tcv'), ctx = c.getContext('2d');
-      const fs = Math.min(isTe ? 150 : 185, Math.floor(270 / Math.max(1, ch.length * 0.6)));
-      ctx.font = `900 ${fs}px "Noto Sans Telugu", Arial, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ebf7f0';
-      ctx.fillText(ch, 160, 145);
-      ctx.setLineDash([7, 7]);
-      ctx.strokeStyle = '#279654';
-      ctx.lineWidth = 3;
-      ctx.strokeText(ch, 160, 145);
-      ctx.setLineDash([]);
-      ctx.strokeStyle = '#e8590c';
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      let drawing = false, strokes = 0;
-      const pos = e => {
-        const r = c.getBoundingClientRect();
-        const t = e.touches ? e.touches[0] : e;
-        return [(t.clientX - r.left) * 320 / r.width, (t.clientY - r.top) * 280 / r.height];
-      };
-      const start = e => { drawing = true; strokes++; const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); e.preventDefault(); };
-      const move = e => { if (!drawing) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); e.preventDefault(); };
-      const end = () => { drawing = false; };
-      c.onmousedown = start; c.onmousemove = move; c.onmouseup = c.onmouseleave = end;
-      c.addEventListener('touchstart', start, { passive: false });
-      c.addEventListener('touchmove', move, { passive: false });
-      c.addEventListener('touchend', end);
-
-      say(ch);
-      $('#trClear').onclick = () => renderTrace();
-      $('#trSkip').onclick = () => { skipped++; i++; renderTrace(); };
-      $('#trDone').onclick = () => {
-        if (strokes === 0) {
-          say(T('ముందు అక్షరం మీద వేలితో రాయండి!', 'Please trace the shape first!'));
-          return;
-        }
-        sc++;
-        const pr = sgRandomPraise();
-        say(pr.line, null, () => { i++; renderTrace(); });
-      };
+        <p id="traceHint" style="text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:7px 0">${T('అక్షరం బయట రాస్తే గీత కనిపించదు. పూర్తి చేసిన తర్వాత చెక్ చేయండి.','Writing outside the letter will not appear. Check after tracing the full shape.')}</p>
+        <div class="row" style="margin-top:12px"><button class="btn2" id="trClear">🧽 ${T('మళ్ళీ ప్రయత్నించు','Try Again')}</button><button class="btn" id="trDone">✓ ${T('రాతను చెక్ చేయి','Check Writing')}</button></div>`;
+      const c=$('#tcv'),ctx=c.getContext('2d'),mask=document.createElement('canvas');mask.width=320;mask.height=280;
+      const mctx=mask.getContext('2d'),fs=Math.min(isTe?150:185,Math.floor(270/Math.max(1,ch.length*.6)));
+      const font=`900 ${fs}px "Noto Sans Telugu", Arial, sans-serif`;
+      [ctx,mctx].forEach(x=>{x.font=font;x.textAlign='center';x.textBaseline='middle';});
+      ctx.fillStyle='#edf8f1';ctx.fillText(ch,160,145);ctx.setLineDash([7,7]);ctx.strokeStyle='#279654';ctx.lineWidth=3;ctx.strokeText(ch,160,145);ctx.setLineDash([]);
+      mctx.strokeStyle='#000';mctx.lineWidth=26;mctx.lineCap='round';mctx.lineJoin='round';mctx.strokeText(ch,160,145);
+      const maskPixels=mctx.getImageData(0,0,320,280).data;ctx.strokeStyle='#e8590c';ctx.lineWidth=14;ctx.lineCap='round';ctx.lineJoin='round';
+      let drawing=false,lastPoint=null;
+      const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*280/r.height];};
+      const allowed=(x,y)=>{const px=Math.max(0,Math.min(319,Math.round(x))),py=Math.max(0,Math.min(279,Math.round(y)));return maskPixels[(py*320+px)*4+3]>0;};
+      const start=e=>{const [x,y]=pos(e);if(!allowed(x,y)){e.preventDefault();return;}drawing=true;lastPoint=[x,y];ctx.beginPath();ctx.moveTo(x,y);try{c.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();};
+      const move=e=>{if(!drawing||!lastPoint)return;const [x,y]=pos(e),[lx,ly]=lastPoint,steps=Math.max(1,Math.ceil(Math.hypot(x-lx,y-ly)/3));for(let n=1;n<=steps;n++){const px=lx+(x-lx)*n/steps,py=ly+(y-ly)*n/steps;if(!allowed(px,py)){drawing=false;lastPoint=null;return;}ctx.lineTo(px,py);}ctx.stroke();lastPoint=[x,y];e.preventDefault();updateCoverage();};
+      const end=()=>{drawing=false;lastPoint=null;updateCoverage();};
+      c.addEventListener('pointerdown',start);c.addEventListener('pointermove',move);c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',end);
+      function coverage(){const ink=ctx.getImageData(0,0,320,280).data;let total=0,hit=0;for(let p=0;p<maskPixels.length;p+=4){if(maskPixels[p+3]>0){total++;if(ink[p]>150&&ink[p+1]<155&&ink[p+2]<100&&ink[p+3]>0)hit++;}}return total?hit/total:0;}
+      function updateCoverage(){const badge=$('#tracePct');if(badge)badge.textContent=Math.min(100,Math.round(coverage()*100))+'%';}
+      say(ch,isTe?'te-IN':'en-IN');$('#trClear').onclick=()=>renderTrace();
+      $('#trDone').onclick=()=>{if(coverage()<.32){const msg=T('ఇంకా అక్షర గీతలో కొంత భాగం మిగిలింది. డాట్స్ ఉన్న గీతను పూర్తిగా అనుసరించి మళ్ళీ చెక్ చేయండి.','Some parts of the letter are still missing. Follow the dotted guide more fully and check again.');$('#traceHint').textContent=msg;say(msg,isTeLang()?'te-IN':'en-IN');return;}sc++;const pr=sgRandomPraise();$('#traceHint').textContent=pr.line;say(pr.line,isTeLang()?'te-IN':'en-IN',()=>{i++;renderTrace();});};
     }
     renderTrace();
   });
@@ -1466,100 +1468,75 @@ function subjects(selSub) {
 
 /* 3. 365 CALENDAR SCREEN (Month-Wise + Day-Wise across the Year) */
 function calendar(monthParam) {
-  if (monthParam) S.calMonth = Math.min(12, Math.max(1, +monthParam || 1));
-  setHelp(
-    '365 రోజుల క్యాలెండర్‌లో నెల వారీగా లేదా రోజు వారీగా ఎంచుకుని, ఆ రోజు మీకు నచ్చిన సబ్జెక్ట్ ఆటలు ఆడవచ్చు.',
-    'Browse all 365 days by Month or Day! Tap any day to choose which subject you want to play.'
-  );
-  const mObj = DMB_DATA.months.find(x => x.m === S.calMonth) || DMB_DATA.months[0];
-  const dayBtns = [];
-  for (let d = mObj.start; d <= mObj.end; d++) {
-    const isDone = !!S.doneDays[d];
-    const isNow = d === S.activeDay;
-    dayBtns.push(`<button class="${isDone ? 'ok' : ''} ${isNow ? 'now' : ''}" onclick="location.hash='day/${d}'">
-      <span style="font-size:18px">${isDone ? '🏆' : '📘'}</span>
-      ${T('రోజు', 'Day')} ${d}
-    </button>`);
+  setHelp('365 రోజుల క్యాలెండర్‌లో నిజమైన తేదీలను చూసి, ఏ రోజైనా ఎంచుకుని ఆ రోజు కార్యకలాపాలు చేయవచ్చు.','Browse the real calendar dates across your 365-day learning journey and choose any study day.');
+  const months=programMonths();
+  if(monthParam){
+    if(/^\d{4}-\d{2}$/.test(String(monthParam)))S.calMonth=String(monthParam);
+    else if(/^\d+$/.test(String(monthParam)))S.calMonth=months[Math.max(0,Math.min(months.length-1,Number(monthParam)-1))].key;
   }
-
-  app.innerHTML = `
-    <div class="top"><b>📅 ${T('365 రోజుల క్యాలెండర్', '365-Day Study Calendar')}</b></div>
-    ${renderClassLevelSelector()}
+  if(!months.some(m=>m.key===S.calMonth))S.calMonth=months[0].key;
+  const [year,month]=S.calMonth.split('-').map(Number);
+  const first=new Date(year,month-1,1),last=new Date(year,month,0);
+  const start=parseDateKey(S.programStartDate),end=addCalendarDays(start,364);
+  const monthLabel=first.toLocaleDateString(isTeLang()?'te-IN':'en-IN',{month:'long',year:'numeric'});
+  const weekLabels=Array.from({length:7},(_,i)=>new Date(2023,0,1+i).toLocaleDateString(isTeLang()?'te-IN':'en-IN',{weekday:'short'}));
+  const cells=Array(first.getDay()).fill('<div class="cal-empty"></div>');
+  for(let dateNo=1;dateNo<=last.getDate();dateNo++){
+    const date=new Date(year,month-1,dateNo);
+    if(date<start||date>end){cells.push('<div class="cal-empty"></div>');continue;}
+    const dayNo=programDayForDate(date),key=dateKey(date),isToday=key===todayKey(),isDone=!!S.doneDays[dayNo];
+    cells.push(`<button class="cal-day ${isToday?'today':''} ${isDone?'done':''}" onclick="location.hash='day/${dayNo}'" aria-label="${key}, Day ${dayNo}"><b>${dateNo}${isDone?' ⭐':''}</b><small>${T('రోజు','Day')} ${dayNo}</small></button>`);
+  }
+  const idx=months.findIndex(m=>m.key===S.calMonth),prev=idx>0?months[idx-1].key:'',next=idx<months.length-1?months[idx+1].key:'';
+  app.innerHTML=`
+    <div class="top"><b>📅 ${T('365 రోజుల క్యాలెండర్','365-Day Study Calendar')}</b></div>
     <div class="card" style="padding:12px">
-      <small>${T('నెల వారీగా ఎంచుకోండి (Month-Wise)', 'Select Month (Month-Wise)')}</small>
-      <div class="cls-bar">
-        ${DMB_DATA.months.map(m => `<button class="cls-btn ${m.m === S.calMonth ? 'on' : ''}" onclick="location.hash='calendar/${m.m}'">${T(`నెల ${m.m}`, `M${m.m}`)}</button>`).join('')}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <button class="btn2" ${prev?`onclick="location.hash='calendar/${prev}'"`:'disabled'}>⬅</button>
+        <b style="font-size:16px;color:var(--gd);text-align:center">${monthLabel}</b>
+        <button class="btn2" ${next?`onclick="location.hash='calendar/${next}'"`:'disabled'}>➡</button>
       </div>
-      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
-        <input type="number" min="1" max="365" placeholder="${T('రోజు సంఖ్య (1–365)...', 'Jump to Day (1–365)...')}"
-          style="flex:1;padding:9px 12px;border-radius:12px;border:2px solid var(--m2);font:inherit;font-size:14px"
-          onchange="if(this.value>=1&&this.value<=365)location.hash='day/'+this.value">
-      </div>
+      <div class="cal-months">${months.map(m=>`<button class="${m.key===S.calMonth?'on':''}" onclick="location.hash='calendar/${m.key}'">${m.date.toLocaleDateString(isTeLang()?'te-IN':'en-IN',{month:'short',year:'2-digit'})}</button>`).join('')}</div>
+      <div class="calendar-grid">${weekLabels.map(w=>`<div class="cal-weekday">${w}</div>`).join('')}${cells.join('')}</div>
+      <p style="font-size:12px;color:var(--muted);font-weight:700;margin:12px 2px 2px">${T('పసుపు రంగు = ఈరోజు · ⭐ = పూర్తయిన రోజు','Yellow = Today · ⭐ = Completed day')}</p>
     </div>
-    <h3 style="color:var(--gd);margin:12px 4px 8px;font-size:16px">🗓️ ${T(mObj.te, mObj.en)}</h3>
-    <div class="dg">${dayBtns.join('')}</div>
-  `;
+    <div class="card" style="padding:12px">
+      <small>${T('రోజు సంఖ్యతో వెతకండి (1–365)','Jump to a Study Day (1–365)')}</small>
+      <input type="number" min="1" max="365" placeholder="${T('రోజు సంఖ్య...','Enter day number...')}" style="width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:2px solid var(--m2);font:inherit;font-size:14px" onchange="if(this.value>=1&&this.value<=365)location.hash='day/'+this.value">
+    </div>`;
 }
 
 /* DAY VIEW (Subject-selectable mixed activities for any Day 1–365) */
-function day(dayNum, subId) {
-  dayNum = Math.min(365, Math.max(1, +dayNum || S.activeDay));
-  S.activeDay = dayNum;
-  subId = subId || 'ma';
-  save();
-
-  setHelp(
-    `రోజు ${dayNum} లో గణితం, తెలుగు, ఇంగ్లీష్, పరిసరాల విజ్ఞానం — మీకు నచ్చిన సబ్జెక్ట్ ఎంచుకుని ఆటలు ఆడండి!`,
-    `In Day ${dayNum}, pick any subject tab (Maths, Telugu, English, EVS) and play its games!`
-  );
-
-  const tasks = getTasksFor(S.cls, S.lvl, dayNum, subId);
-  window._curTasks = tasks;
-  const allSubsDone = DMB_DATA.subjects.every(s => getTasksFor(S.cls, S.lvl, dayNum, s.id).every(t => S.doneTasks[t.id] || S.skippedTasks[t.id]));
-
-  app.innerHTML = `
-    <div class="top">
-      <a href="#calendar">⬅</a>
-      <b>${T(`రోజు ${dayNum} / 365`, `Day ${dayNum} / 365`)} <span class="cls-pill">${T(`తరగతి ${S.cls}`, `Class ${S.cls}`)}</span></b>
+function day(dayNum,subId) {
+  dayNum=Math.min(365,Math.max(1,+dayNum||S.activeDay));
+  S.activeDay=dayNum;subId=subId||'ma';save();
+  setHelp(`రోజు ${dayNum} లో గణితం, తెలుగు, ఇంగ్లీష్, పరిసరాల విజ్ఞానం — ప్రతి సబ్జెక్టులో వేర్వేరు అభ్యాసాలు చేయండి!`,`Day ${dayNum}: complete the different activities in Maths, Telugu, English and EVS.`);
+  const tasks=getTasksFor(S.cls,S.lvl,dayNum,subId);window._curTasks=tasks;
+  const allDayTasks=DMB_DATA.subjects.flatMap(subject=>getTasksFor(S.cls,S.lvl,dayNum,subject.id));
+  const completedCount=allDayTasks.filter(t=>!!S.doneTasks[t.id]).length,totalCount=allDayTasks.length;
+  const dateLabel=formatProgramDate(dayNum);
+  app.innerHTML=`
+    <div class="top"><a href="#calendar">⬅</a><b>${T(`రోజు ${dayNum} / 365`,`Day ${dayNum} / 365`)} <span class="cls-pill">${T(`తరగతి ${S.cls}`,`Class ${S.cls}`)}</span></b></div>
+    <div class="card" style="padding:11px 14px">
+      <b style="color:var(--gd)">📅 ${dateLabel}</b>
+      <div style="height:9px;background:var(--m2);border-radius:20px;overflow:hidden;margin-top:9px"><div style="height:100%;width:${Math.round(completedCount/totalCount*100)}%;background:linear-gradient(90deg,var(--g),var(--gold));border-radius:20px"></div></div>
+      <small style="display:block;margin-top:6px;color:var(--muted);font-weight:800">${completedCount} / ${totalCount} ${T('కార్యకలాపాలు పూర్తయ్యాయి','activities completed')}</small>
     </div>
-    <div class="tabs">
-      ${DMB_DATA.subjects.map(s => `<button class="${s.id === subId ? 'on' : ''}" onclick="location.hash='day/${dayNum}/${s.id}'">${s.icon} ${T(s.te, s.en)}</button>`).join('')}
+    <div class="tabs">${DMB_DATA.subjects.map(subject=>`<button class="${subject.id===subId?'on':''}" onclick="location.hash='day/${dayNum}/${subject.id}'">${subject.icon} ${T(subject.te,subject.en)}</button>`).join('')}</div>
+    <div class="card"><h4><span>🎮 ${T('ఈరోజు ఆటలు & అభ్యాసాలు','Activities for This Day')}</span></h4>
+      <div class="games">${tasks.map((t,idx)=>`
+        <button class="gbtn ${S.doneTasks[t.id]?'done-g':''}" onclick="window._curTasks[${idx}].fn()">
+          <span class="e">${t.icon}</span><b>${T(t.te,t.en)}</b><small>${T(t.descTe,t.descEn)}</small>
+          ${S.doneTasks[t.id]?`<small style="color:#d4a238">⭐ ${T('పూర్తయింది','Completed')}</small>`:S.skippedTasks[t.id]?`<small style="color:#7a4b00">⏭ ${T('దాటవేశారు','Skipped — return to complete')}</small>`:''}
+        </button>`).join('')}</div>
     </div>
-    <div class="card">
-      <h4><span>🎮 ${T('ఈరోజు ఆటలు & అభ్యాసాలు', 'Activities for This Day')}</span></h4>
-      <div class="games">
-        ${tasks.map((t, idx) => `
-          <button class="gbtn ${S.doneTasks[t.id] ? 'done-g' : ''}" onclick="window._curTasks[${idx}].fn()">
-            <span class="e">${t.icon}</span>
-            <b>${T(t.te, t.en)}</b>
-            <small>${T(t.descTe, t.descEn)}</small>
-            ${S.doneTasks[t.id] ? '<small style="color:#d4a238">⭐ Done</small>' : S.skippedTasks[t.id] ? '<small style="color:#7a4b00">⏭ Skipped</small>' : ''}
-          </button>`).join('')}
-      </div>
+    <div class="card" style="text-align:center;padding:14px">
+      ${S.doneDays[dayNum]?`<b style="color:var(--gd)">🏆 ${T('ఈ రోజు పూర్తయింది!','Day completed!')}</b><p style="margin:5px 0 0;font-size:13px">${T('రేపు మళ్ళీ కలుద్దాం!','See you again tomorrow!')}</p>`:`<b style="color:var(--gd)">${T('అన్ని సబ్జెక్టుల కార్యకలాపాలు పూర్తి చేయండి','Complete all subject activities')}</b><p style="margin:5px 0 0;font-size:13px;color:var(--muted)">${T('అన్ని పనులు సరిగ్గా పూర్తయ్యాక సూరి, గిరి కలిసి అభినందిస్తారు.','Suri and Giri will celebrate together after every activity is completed.')}</p>`}
     </div>
     <div class="row" style="margin-top:12px">
-      <button class="btn ${S.doneDays[dayNum] ? 'btn2' : ''}" id="completeDayBtn">
-        ${S.doneDays[dayNum] ? T('✔ ఈ రోజు పూర్తయింది!', '✔ Day Completed!') : T('🏆 ఈ రోజు పూర్తి చేయి (+5 ⭐)', '🏆 Complete Day (+5 ⭐)')}
-      </button>
-    </div>
-    <div class="row" style="margin-top:12px">
-      ${dayNum > 1 ? `<a class="btn2" href="#day/${dayNum - 1}/${subId}">⬅ ${T('రోజు', 'Day')} ${dayNum - 1}</a>` : ''}
-      ${dayNum < 365 ? `<a class="btn2" href="#day/${dayNum + 1}/${subId}">${T('రోజు', 'Day')} ${dayNum + 1} ➡</a>` : ''}
-    </div>
-  `;
-
-  $('#completeDayBtn').onclick = () => {
-    if (!S.doneDays[dayNum]) {
-      S.doneDays[dayNum] = 1;
-      S.stars += 5;
-      if (dayNum < 365) S.activeDay = dayNum + 1;
-      recordActivity();
-      save();
-      const pr = sgRandomPraise();
-      say(T(`అభినందనలు! రోజు ${dayNum} విజయవంతంగా పూర్తయింది! `, `Congratulations! Day ${dayNum} completed! `) + pr.line);
-      day(dayNum, subId);
-    }
-  };
+      ${dayNum>1?`<a class="btn2" href="#day/${dayNum-1}/${subId}">⬅ ${T('రోజు','Day')} ${dayNum-1}</a>`:''}
+      ${dayNum<365?`<a class="btn2" href="#day/${dayNum+1}/${subId}">${T('రోజు','Day')} ${dayNum+1} ➡</a>`:''}
+    </div>`;
 }
 
 /* 4. DAILY RANDOM CHALLENGE SCREEN */
