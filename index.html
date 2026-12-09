@@ -518,7 +518,12 @@ function save() {
 
 const p2 = n => String(n).padStart(2, '0');
 const todayKey = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
-S.programStartDate=S.programStartDate||todayKey();
+/* Default school reopening date: June 12 of the current academic cycle. */
+if(!S.programStartDate){
+  const now=new Date();
+  const startYear=now.getMonth()<5?now.getFullYear()-1:now.getFullYear();
+  S.programStartDate=startYear+'-06-12';
+}
 /* A leap-day launch starts on Feb 28 so Feb 29 repeats the same learning day. */
 if(/^\d{4}-02-29$/.test(S.programStartDate))S.programStartDate=S.programStartDate.slice(0,8)+'28';
 S.lvl=2;
@@ -557,6 +562,19 @@ function programMonths(){const s=parseDateKey(S.programStartDate),e=programDateF
 function formatProgramDate(n){return programDateForDay(n).toLocaleDateString(isTeLang()?'te-IN':'en-IN',{day:'numeric',month:'long',year:'numeric'});}
 
 S.calMonth=S.calMonth&&/^\d{4}-\d{2}$/.test(S.calMonth)?S.calMonth:programMonthKey(new Date());
+
+function updateSchoolStartDate(value){
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)))return;
+  const d=parseDateKey(value);
+  if(Number.isNaN(d.getTime())||dateKey(d)!==value)return;
+  if(value.endsWith('-02-29')){alert(T('ఫిబ్రవరి 29 ప్రారంభ తేదీగా ఎంచుకోలేరు.','February 29 cannot be selected as the start date.'));return;}
+  if(!confirm(T('ప్రారంభ తేదీని మార్చితే క్యాలెండర్‌లో రోజు సంఖ్యలు మారుతాయి. కొనసాగించాలా?','Changing the start date will remap calendar day numbers. Continue?')))return;
+  S.programStartDate=value;
+  S.activeDay=Math.max(1,Math.min(365,programDayForDate(new Date())));
+  S.calMonth=programMonthKey(new Date());
+  save();
+  location.hash='calendar';
+}
 
 function recordActivity() {
   const t = todayKey();
@@ -1512,6 +1530,11 @@ function calendar(monthParam) {
   app.innerHTML=`
     <div class="top"><b>📅 ${T('365 రోజుల క్యాలెండర్','365-Day Study Calendar')}</b></div>
     <div class="card" style="padding:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <label style="font-weight:800;color:var(--gd)">${T('🏫 స్కూల్ ప్రారంభ తేదీ','🏫 School Start Date')}</label>
+        <input type="date" value="${S.programStartDate}" onchange="updateSchoolStartDate(this.value)" aria-label="School Start Date" style="max-width:155px;padding:7px;border:1px solid var(--m2);border-radius:9px;font:inherit">
+      </div>
+      <small style="display:block;color:var(--muted);margin:6px 0 12px">${T('డిఫాల్ట్: జూన్ 12 · మీ స్కూల్ తేదీని మార్చుకోవచ్చు','Default: June 12 · Change this date for your school')}</small>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <button class="btn2" ${prev?`onclick="location.hash='calendar/${prev}'"`:'disabled'}>⬅</button>
         <b style="font-size:16px;color:var(--gd);text-align:center">${monthLabel}</b>
