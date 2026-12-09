@@ -8,9 +8,7 @@ window.DMB_DATA = {
     { id: 5, te: "5వ తరగతి", en: "Class 5", badge: "🏆" }
   ],
   levels: [
-    { id: 1, te: "స్థాయి 1 · పునాది", en: "Level 1 · Foundation", icon: "🌊", descTe: "సులభమైన మార్గదర్శకత్వం & బొమ్మలతో నేర్చుకుందాం", descEn: "Guided starter games with visual clues" },
-    { id: 2, te: "స్థాయి 2 · అభ్యాసం", en: "Level 2 · Practice", icon: "⛰️", descTe: "తరగతి స్థాయికి తగిన రోజువారీ సాధన", descEn: "Everyday grade-level practice" },
-    { id: 3, te: "స్థాయి 3 · నైపుణ్యం", en: "Level 3 · Mastery", icon: "☁️", descTe: "పెద్ద అంకెలు & సవాలు ప్రశ్నలతో నైపుణ్యం", descEn: "Sharper challenges & mixed mastery" }
+    { id: 2, te: "ఒకే అభ్యాస స్థాయి · తరగతి వారీగా", en: "One Learning Level · Grade-Based", icon: "🌱", descTe: "ప్రతి తరగతికి తగిన సమగ్ర అభ్యాసం", descEn: "One integrated learning path for each class" }
   ],
   subjects: [
     { id: "ma", te: "గణితం", en: "Maths", icon: "🔢", color: "#1e9be9" },
