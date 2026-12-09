@@ -766,6 +766,7 @@ function getTasksFor(cls, lvl, dayNum, subId) {
       { id: `te_${cls}_${lvl}_${dayNum}_3`, icon: '🔤', te: 'గుణింతాలు & వత్తులు ఆట', en: 'Guninthalu & Vatthulu Builder', descTe: 'గుణింత గుర్తులు & ద్విత్వాక్షర పదాలు', descEn: 'Build Guninthalu & Vatthulu words', fn: () => runTeluguGuninthaluVatthuGame(lvl, `te_${cls}_${lvl}_${dayNum}_3`) },
       { id: `te_${cls}_${lvl}_${dayNum}_4`, icon: '📜', te: 'వ్యతిరేక పదాలు & నీతి పద్యాలు', en: 'Opposites & Moral Poems', descTe: 'వేమన / సుమతీ పద్యాలు & వ్యతిరేక పదాలు', descEn: 'Telugu opposites & classic moral verses', fn: () => runTeluguPoemOppGame(`te_${cls}_${lvl}_${dayNum}_4`) }
     ];
+    tasks.push({id:`te_${cls}_${lvl}_${dayNum}_5`,icon:'🧩',te:'పదాల అర్థం & జ్ఞాన ఆట',en:'Word Meaning & Thinking Game',descTe:'పదాన్ని అర్థంతో అనుసంధానించండి',descEn:'Connect words with their meanings',fn:()=>{const bank=DMB_DATA.telugu.words.filter(w=>w.c<=Math.max(2,cls));const sample=pick(bank,5);const qs=sample.map(item=>({p:T('ఈ పదానికి సరైన బొమ్మను ఎంచుకోండి:','Choose the picture that matches this word:'),big:item.w,o:opts3(item.e,bank.map(x=>x.e)),a:item.e,hint:T('పదాన్ని నెమ్మదిగా చదివి ఆలోచించండి.','Read the word slowly and think.')}));runMCQ(T('తెలుగు పదాల జ్ఞాన ఆట','Telugu Word Discovery'),qs,`te_${cls}_${lvl}_${dayNum}_5`,'పదాన్ని చదివి దానికి సరిపోయే చిత్రాన్ని ఎంచుకోండి.','Read each word and choose its matching picture.');}});
     return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
@@ -780,6 +781,7 @@ function getTasksFor(cls, lvl, dayNum, subId) {
       { id: `en_${cls}_${lvl}_${dayNum}_3`, icon: '🃏', te: 'Memory Pairs & Word Builder', en: 'Funny Pairs & Word Builder', descTe: 'జతలు కనుగొనండి & పదం కట్టండి', descEn: 'Flip matching pairs & spell words', fn: () => runEnglishFunnyMatchGame(words, `en_${cls}_${lvl}_${dayNum}_3`) },
       { id: `en_${cls}_${lvl}_${dayNum}_4`, icon: '💬', te: 'Opposites & Daily Conversation', en: 'Opposites & Polite Conversation', descTe: 'రోజువారీ సంభాషణ & వ్యతిరేక పదాలు', descEn: 'Everyday English greetings & opposites', fn: () => runEnglishConvGame(`en_${cls}_${lvl}_${dayNum}_4`) }
     ];
+    tasks.push({id:`en_${cls}_${lvl}_${dayNum}_5`,icon:'🔎',te:'అక్షర శబ్దాల అన్వేషణ',en:'Letter & Sound Detective',descTe:'అక్షర శబ్దాన్ని గుర్తించండి',descEn:'Find the letter from its starting sound',fn:()=>{const bank=pick(DMB_DATA.english.alphabet,5);const qs=bank.map(([letter,word,emoji])=>({p:`Which letter begins the word ${word}?`,big:`${emoji} ${word}`,o:opts3(letter,DMB_DATA.english.alphabet.map(x=>x[0])),a:letter,hint:`Listen to the first sound in ${word}.`}));runMCQ('Letter & Sound Detective',qs,`en_${cls}_${lvl}_${dayNum}_5`,'పదం మొదటి శబ్దాన్ని విని సరైన అక్షరాన్ని ఎంచుకోండి.','Listen for the first sound and choose the matching letter.');}});
     return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
@@ -792,7 +794,8 @@ function getTasksFor(cls, lvl, dayNum, subId) {
     { id: `ev_${cls}_${lvl}_${dayNum}_2`, icon: reel.icon, te: reel.te, en: reel.en, descTe: 'సూరి & గిరి నిజ జీవిత అవగాహన రీల్', descEn: 'Interactive Suri & Giri real-life awareness reel', fn: () => runSuriGiriReel(reel, `ev_${cls}_${lvl}_${dayNum}_2`) },
     { id: `ev_${cls}_${lvl}_${dayNum}_3`, icon: '🌍', te: 'ఖండాలు, మహాసముద్రాలు & మన ప్రకృతి క్విజ్', en: 'World, Continents, Oceans & Nature Quiz', descTe: 'సూర్యుడు, భూమి, కూరగాయలు, శరీర భాగాలు', descEn: 'Mixed EVS & general awareness challenge', fn: () => runEvsMixedQuiz(`ev_${cls}_${lvl}_${dayNum}_3`) }
   ];
-  return seedTasks(tasks,cls,lvl,dayNum,subId);
+  const discoveryTopic=topics[(dayNum+cls+3)%topics.length];tasks.push({id:`ev_${cls}_${lvl}_${dayNum}_4`,icon:'🧠',te:'ఆలోచించు & కనుగొను',en:'Think & Discover',descTe:'ఈరోజు అంశంపై జ్ఞాన సవాలు',descEn:'A knowledge challenge about today’s theme',fn:()=>runEvsTopicGame(discoveryTopic,`ev_${cls}_${lvl}_${dayNum}_4`)});tasks.push({id:`ev_${cls}_${lvl}_${dayNum}_5`,icon:'🌟',te:'ప్రకృతి & పరిసరాల క్విజ్',en:'Nature & World Quiz',descTe:'ప్రకృతి గురించి తెలుసుకుందాం',descEn:'Discover more about our world',fn:()=>runEvsMixedQuiz(`ev_${cls}_${lvl}_${dayNum}_5`)});
+    return seedTasks(tasks,cls,lvl,dayNum,subId);
 }
 
 /* ---- Game Overlay Wrapper with Auto-Advance, Gentle Guidance, Skip & Celebration ---- */
@@ -1557,6 +1560,18 @@ function day(dayNum,subId) {
           ${S.doneTasks[t.id]?`<small style="color:#d4a238">⭐ ${T('పూర్తయింది','Completed')}</small>`:S.skippedTasks[t.id]?`<small style="color:#7a4b00">⏭ ${T('దాటవేశారు','Skipped — return to complete')}</small>`:''}
         </button>`).join('')}</div>
     </div>
+    <section class="card" style="border:1px solid #cfe8d8">
+      <h4>💡 ${T('ఈరోజు జ్ఞాన కార్డులు','Today’s Knowledge Cards')}</h4>
+      ${DMB_DATA.subjects.map((subject,index)=>{const topic=DMB_DATA.evs.topics[(dayNum+index+S.cls)%DMB_DATA.evs.topics.length];const card=topic.cards[0];return `<div style="background:#f4fbf6;border-radius:13px;padding:10px;margin:7px 0"><b>${subject.icon} ${T(subject.te,subject.en)}</b><div style="font-size:13px;font-weight:800;margin-top:4px">${T(card.te,card.en)}</div><div style="font-size:12px;color:var(--muted)">${T(card.descTe,card.descEn)}</div></div>`;}).join('')}
+    </section>
+    <section class="card"><h4>🌟 ${T('ఈరోజు మూడు ఆసక్తికర విషయాలు','Three Daily Facts')}</h4>
+      ${[0,1,2].map(n=>{const fact=DMB_EXTRAS.facts[(dayNum*3+n-3)%DMB_EXTRAS.facts.length];return `<div style="padding:9px 0;border-bottom:1px solid var(--m2);font-size:13px;font-weight:800">${n+1}. ${T(fact[0],fact[1])}</div>`;}).join('')}
+    </section>
+    <section class="card"><h4>🎯 ${T('ఈరోజు మిషన్','Daily Mission')}</h4>
+      ${(()=>{const m=DMB_EXTRAS.missions[(dayNum-1)%DMB_EXTRAS.missions.length];return `<div style="font-size:14px;font-weight:800">${m[2]} ${T(m[0],m[1])}</div>`;})()}
+      <h4 style="margin-top:14px">🏆 ${T('వారపు ప్రత్యేక మిషన్','Weekly Adventure Mission')}</h4>
+      ${(()=>{const m=DMB_EXTRAS.weeklyMissions[Math.floor((dayNum-1)/7)%DMB_EXTRAS.weeklyMissions.length];return `<div style="font-size:14px;font-weight:800">${m[2]} ${T(m[0],m[1])}</div>`;})()}
+    </section>
     <div class="card" style="text-align:center;padding:14px">
       ${S.doneDays[dayNum]?`<b style="color:var(--gd)">🏆 ${T('ఈ రోజు పూర్తయింది!','Day completed!')}</b><p style="margin:5px 0 0;font-size:13px">${T('రేపు మళ్ళీ కలుద్దాం!','See you again tomorrow!')}</p>`:`<b style="color:var(--gd)">${T('అన్ని సబ్జెక్టుల కార్యకలాపాలు పూర్తి చేయండి','Complete all subject activities')}</b><p style="margin:5px 0 0;font-size:13px;color:var(--muted)">${T('అన్ని పనులు సరిగ్గా పూర్తయ్యాక సూరి, గిరి కలిసి అభినందిస్తారు.','Suri and Giri will celebrate together after every activity is completed.')}</p>`}
     </div>
