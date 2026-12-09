@@ -525,6 +525,17 @@ const p2 = n => String(n).padStart(2, '0');
 const todayKey = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 S.programStartDate=S.programStartDate||todayKey();
 S.lvl=2;
+/* Keep earlier completed/skipped activity records when merging the old levels. */
+['doneTasks','skippedTasks'].forEach(field=>{
+  const records=S[field]||{};
+  Object.keys(records).forEach(key=>{
+    const m=key.match(/^([a-z]+)_(\d+)_\d+_(\d+)_(\d+)$/);
+    if(m){
+      const mergedKey=m[1]+'_'+m[2]+'_2_'+m[3]+'_'+m[4];
+      if(!records[mergedKey])records[mergedKey]=records[key];
+    }
+  });
+});
 function parseDateKey(key){const [y,m,d]=String(key).split('-').map(Number);return new Date(y,m-1,d);}
 function dateKey(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
 function addCalendarDays(date,amount){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()+amount);return d;}
