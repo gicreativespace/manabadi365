@@ -937,11 +937,8 @@ function runMCQ(title, qs, taskId, helpTe, helpEn) {
             const rt = sgRetryLine();
             const hintText = q.hint ? `${rt.line} (${q.hint})` : rt.line;
             $('#sg-live-msg').textContent = hintText;
-            say(rt.line);
-            /* Gently glow the correct option after a wrong attempt so kids learn effortlessly */
-            gb.querySelectorAll('.opt').forEach(ob => {
-              if (q.o[ob.dataset.k] === q.a) ob.classList.add('hint-glow');
-            });
+            say(hintText);
+            /* Keep every option available: children learn through a hint and unlimited retry. */
             setTimeout(() => btn.classList.remove('no'), 550);
           }
         };
