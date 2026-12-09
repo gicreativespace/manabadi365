@@ -634,8 +634,8 @@ $('#langBtn').onclick = () => { S.lang = isTeLang() ? 'en' : 'te'; save(); route
 
 /* ---- Context-Sensitive Help Modal (Suri & Giri on EVERY screen) ---- */
 let currentHelpContext = {
-  te: 'సూరి & గిరి: మీరు ఏ తరగతి, స్థాయి, లేదా రోజు ఎంచుకున్నా మేము మీతోనే ఉంటాము! ఆటలో సందేహం వస్తే మమ్మల్ని నొక్కండి.',
-  en: 'Suri & Giri: Pick your Class (1–5), Level, and Subject! Tap us anytime during a game for a friendly hint.'
+  te: 'సూరి & గిరి: మీరు ఏ తరగతి లేదా రోజు ఎంచుకున్నా మేము మీతోనే ఉంటాము! ఆటలో సందేహం వస్తే మమ్మల్ని నొక్కండి.',
+  en: 'Suri & Giri: Pick your Class (1–5) and Subject! Tap us anytime during a game for a friendly hint.'
 };
 function setHelp(te, en) { currentHelpContext = { te, en }; }
 
@@ -710,7 +710,7 @@ function renderStreakWidget() {
   `;
 }
 
-/* ---- Task Generator for Any Class (1-5), Level (1-3), Day (1-365), and Subject ---- */
+/* ---- Task Generator for Any Class (1-5), One Learning Level, Day (1-365), and Subject ---- */
 function getTasksFor(cls, lvl, dayNum, subId) {
   const seed = cls * 1000 + lvl * 365 + dayNum;
   if (subId === 'ma') {
@@ -1341,9 +1341,10 @@ function runEvsMixedQuiz(taskId) {
    5 BOTTOM RIBBON SCREENS
    ========================================================= */
 
-/* 1. HOME SCREEN (Headmaster appears STRICTLY here + Day-wise active view + Class/Level + Streak) */
+/* 1. HOME SCREEN (Headmaster, Suri-Giri welcome, current day and streak) */
 function home() {
   syncActiveDayToToday();
+  save();
   setHelp(
     'ఇది హోమ్ పేజీ! ఇక్కడ మీ తరగతి (1–5) ఎంచుకుని నేటి రోజువారీ సబ్జెక్ట్ ఆటలను ఆడవచ్చు.',
     'Welcome Home! Choose your Class (1–5), then pick any subject to play today.'
@@ -1392,7 +1393,7 @@ function home() {
 
     <div class="card">
       <h4>
-        <span>📅 ${T(`రోజు ${d} / 365 · నేటి విషయాలు`, `Day ${d} / 365 · Today's Subjects`)}</span>
+        <span>📅 ${T(`రోజు ${d} / 365 · నేటి విషయాలు`, `Day ${d} / 365 · Today's Subjects`)} · ${formatProgramDate(d)}</span>
         <span class="cls-pill">${T(`తరగతి ${S.cls}`, `Class ${S.cls}`)}</span>
       </h4>
       <p style="margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:700">
@@ -1433,12 +1434,12 @@ function home() {
 
 }
 
-/* 2. SUBJECT WISE SCREEN (Direct Subject + Level + Topic Play) */
+/* 2. SUBJECT WISE SCREEN (Direct Subject + Topic Play) */
 function subjects(selSub) {
   selSub = selSub || 'ma';
   setHelp(
-    'ఇక్కడ గణితం, తెలుగు, ఇంగ్లీష్, పరిసరాల విజ్ఞానం విషయాల వారీగా మీ స్థాయికి తగిన ఆటలను నేరుగా ఆడవచ్చు.',
-    'Pick any subject (Maths, Telugu, English, or EVS) and level to practice specific topics directly.'
+    'ఇక్కడ గణితం, తెలుగు, ఇంగ్లీష్, పరిసరాల విజ్ఞానం విషయాల వారీగా మీ తరగతికి తగిన ఆటలను నేరుగా ఆడవచ్చు.',
+    'Pick any subject (Maths, Telugu, English, or EVS) to practice grade-based topics directly.'
   );
   const tasks = getTasksFor(S.cls, S.lvl, S.activeDay, selSub);
   window._curTasks = tasks;
