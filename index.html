@@ -37,9 +37,10 @@ body{
   -webkit-font-smoothing:antialiased;
 }
 a{color:inherit;text-decoration:none}
-header{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-areas:"logo title" "tools tools";align-items:center;column-gap:9px;row-gap:7px;padding:8px 11px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(27,107,58,.12);box-shadow:0 4px 16px rgba(27,107,58,.08);position:sticky;top:0;z-index:10}
-.header-tools{grid-area:tools;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
-@media(min-width:560px){header{display:flex;gap:9px;padding:9px 14px}.header-tools{margin-left:auto;flex:none}}
+header{display:flex;align-items:center;gap:10px;padding:9px 14px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(27,107,58,.12);box-shadow:0 4px 16px rgba(27,107,58,.08);position:sticky;top:0;z-index:10;min-width:0}
+.header-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0;margin-left:auto;flex:none}
+@media(max-width:559px){header{gap:7px;padding:7px 9px}.header-tools{gap:5px}header .hlogo{width:35px;height:35px;border-radius:10px}header h1{font-size:clamp(11px,3.45vw,14px);letter-spacing:-.3px;flex:1}header small{font-size:9px;margin-top:1px}#inst{font-size:0;padding:7px 8px;border-radius:12px}#inst::before{content:'＋';font-size:15px;line-height:1}#langBtn{font-size:10px;padding:5px 7px;border-radius:11px}.sp{width:31px;height:31px;font-size:14px}#off{font-size:9px;padding:3px 5px}}
+@media(max-width:360px){header{gap:5px;padding:6px 7px}.header-tools{gap:4px}header .hlogo{width:32px;height:32px}header h1{font-size:11px}header small{font-size:8.5px}#langBtn{padding:4px 5px;font-size:9px}.sp{width:29px;height:29px}#off{display:none!important}}
 header .hlogo{
   grid-area:logo;width:38px;height:38px;border-radius:11px;
   object-fit:contain;background:#fff;
@@ -370,6 +371,7 @@ nav a.on{background:var(--m);color:var(--gd);box-shadow:inset 0 0 0 1.5px rgba(2
 #pop .x{position:absolute;top:10px;right:12px;border:0;background:var(--m);color:var(--gd);width:32px;height:32px;border-radius:50%;font-size:16px;font-weight:900;cursor:pointer}
 .wa{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;border-radius:30px;padding:11px 22px;margin-top:12px;box-shadow:0 4px 12px rgba(37,211,102,.35)}
 .wa svg{width:24px;height:24px}
+.school-date-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.school-date-row label{font-weight:800;color:var(--gd);font-size:13px}.school-date-row input{max-width:155px;min-width:0;padding:7px;border:1px solid var(--m2);border-radius:9px;font:inherit;background:#fff}.school-date-help{display:block;color:var(--muted);margin:6px 0 12px}.calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}.calendar-nav>div{text-align:center;min-width:0}.calendar-nav b{display:block;font-size:16px;color:var(--gd)}.calendar-nav small{display:block;font-size:10px;color:var(--muted);font-weight:800}.calendar-nav .btn2{width:38px;height:38px;padding:0;font-size:24px;border-radius:12px}.cal-quick-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px}.cal-quick-nav button{flex:none;border:1px solid var(--m2);background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:11px;font-weight:800;color:var(--muted)}.cal-quick-nav button.on{background:var(--m);border-color:var(--g);color:var(--gd)}
 </style>
 </head>
 <body>
@@ -506,6 +508,7 @@ S = Object.assign({
 })();
 
 function save() {
+  archiveActiveAcademicYear();
   try { localStorage.setItem(DB_KEY, JSON.stringify(S)); } catch(e) {}
   if (window._dmbDB) {
     try {
@@ -543,34 +546,101 @@ function dateKey(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDa
 function addCalendarDays(date,amount){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()+amount);return d;}
 function isLeapCalendarDate(d){return d.getMonth()===1&&d.getDate()===29;}
 /* Curriculum has exactly 365 learning days. Feb 29 is visible on the calendar but repeats Feb 28's learning day. */
-function programDateForDay(n){
+/* Academic-year calendar: each configured school reopening date begins a fresh 365-learning-day cycle. */
+const ACADEMIC_MAP_FIELDS=['doneTasks','skippedTasks','doneDays','dailyDone','weekDots'];
+function academicStartForDate(value){
+  const d=new Date(value.getFullYear(),value.getMonth(),value.getDate());
+  const anchor=parseDateKey(S.programStartDate);
+  let y=d.getFullYear();
+  let candidate=new Date(y,anchor.getMonth(),anchor.getDate());
+  if(d<candidate)candidate=new Date(y-1,anchor.getMonth(),anchor.getDate());
+  if(candidate<anchor)return null;
+  return candidate;
+}
+function academicYearId(start){return dateKey(start);}
+function academicYearEnd(start){return addCalendarDays(new Date(start.getFullYear()+1,start.getMonth(),start.getDate()),-1);}
+function academicDayForDate(value,start){
+  const target=new Date(value.getFullYear(),value.getMonth(),value.getDate());
+  if(!start||target<start)return 0;
+  const end=academicYearEnd(start);
+  if(target>end)return 365;
+  let d=new Date(start.getFullYear(),start.getMonth(),start.getDate()),count=0;
+  while(d<=target){if(!isLeapCalendarDate(d))count++;d=addCalendarDays(d,1);}
+  return Math.min(365,count);
+}
+function programDateForDay(n,yearStart){
   const target=Math.max(1,Math.min(365,Number(n)||1));
-  let d=parseDateKey(S.programStartDate),count=1;
+  const start=yearStart?parseDateKey(yearStart):(S.activeAcademicYearId?parseDateKey(S.activeAcademicYearId):parseDateKey(S.programStartDate));
+  let d=new Date(start.getFullYear(),start.getMonth(),start.getDate()),count=1;
   while(count<target){d=addCalendarDays(d,1);if(!isLeapCalendarDate(d))count++;}
   return d;
 }
 function programDayForDate(value){
-  const start=parseDateKey(S.programStartDate),target=new Date(value.getFullYear(),value.getMonth(),value.getDate());
-  if(target<start)return 0;
-  let d=start,count=0;
-  while(d<=target&&count<365){if(!isLeapCalendarDate(d))count++;d=addCalendarDays(d,1);}
-  return Math.min(365,count);
+  return academicDayForDate(value,academicStartForDate(value));
 }
-function syncActiveDayToToday(){S.activeDay=Math.max(1,Math.min(365,programDayForDate(new Date())));return S.activeDay;}
+function currentAcademicYearStart(){return academicStartForDate(new Date())||parseDateKey(S.programStartDate);}
+function currentAcademicYearId(){return academicYearId(currentAcademicYearStart());}
+function archiveActiveAcademicYear(){
+  if(!S||!S.activeAcademicYearId)return;
+  S.academicYears=S.academicYears||{};
+  const id=S.activeAcademicYearId,old=S.academicYears[id]||{};
+  const snapshot={...old,id,startDate:id,endDate:dateKey(academicYearEnd(parseDateKey(id))),yearStars:Number(S.academicYearStars)||0,streak:Number(S.streak)||0,lastDate:S.lastDate||''};
+  ACADEMIC_MAP_FIELDS.forEach(k=>snapshot[k]=JSON.parse(JSON.stringify(S[k]||{})));
+  S.academicYears[id]=snapshot;
+}
+function activateAcademicYear(id){
+  if(!id)return;
+  S.academicYears=S.academicYears||{};
+  if(!S.activeAcademicYearId){
+    const legacyId=S.programStartDate;
+    S.activeAcademicYearId=legacyId;
+    S.academicYears[legacyId]=S.academicYears[legacyId]||{id:legacyId,startDate:legacyId,endDate:dateKey(academicYearEnd(parseDateKey(legacyId))),yearStars:0,streak:S.streak||0,lastDate:S.lastDate||''};
+    ACADEMIC_MAP_FIELDS.forEach(k=>S.academicYears[legacyId][k]=JSON.parse(JSON.stringify(S[k]||{})));
+    S.academicYearStars=Number(S.academicYearStars)||0;
+  }
+  if(S.activeAcademicYearId===id)return;
+  archiveActiveAcademicYear();
+  const record=S.academicYears[id]||{id,startDate:id,endDate:dateKey(academicYearEnd(parseDateKey(id))),yearStars:0,streak:0,lastDate:''};
+  S.academicYears[id]=record;
+  ACADEMIC_MAP_FIELDS.forEach(k=>S[k]=JSON.parse(JSON.stringify(record[k]||{})));
+  S.academicYearStars=Number(record.yearStars)||0;
+  S.streak=Number(record.streak)||0;
+  S.lastDate=record.lastDate||'';
+  S.activeAcademicYearId=id;
+  S.activeDay=Math.max(1,Math.min(365,academicDayForDate(new Date(),parseDateKey(id))));
+  archiveActiveAcademicYear();
+}
+function syncActiveDayToToday(){
+  const id=currentAcademicYearId();
+  activateAcademicYear(id);
+  S.activeDay=Math.max(1,Math.min(365,programDayForDate(new Date(),id)));
+  return S.activeDay;
+}
 function programMonthKey(d){return d.getFullYear()+'-'+p2(d.getMonth()+1);}
-function programMonths(){const s=parseDateKey(S.programStartDate),e=programDateForDay(365),a=[];let d=new Date(s.getFullYear(),s.getMonth(),1);while(d<=e){a.push({key:programMonthKey(d),date:new Date(d.getFullYear(),d.getMonth(),1)});d=new Date(d.getFullYear(),d.getMonth()+1,1);}return a;}
-function formatProgramDate(n){return programDateForDay(n).toLocaleDateString(isTeLang()?'te-IN':'en-IN',{day:'numeric',month:'long',year:'numeric'});}
-
+function formatProgramDate(n,yearStart){return programDateForDay(n,yearStart).toLocaleDateString(isTeLang()?'te-IN':'en-IN',{day:'numeric',month:'long',year:'numeric'});}
 S.calMonth=S.calMonth&&/^\d{4}-\d{2}$/.test(S.calMonth)?S.calMonth:programMonthKey(new Date());
+S.academicYears=S.academicYears||{};
+if(!S.activeAcademicYearId){
+  S.activeAcademicYearId=S.programStartDate;
+  S.academicYears[S.activeAcademicYearId]=S.academicYears[S.activeAcademicYearId]||{};
+  ACADEMIC_MAP_FIELDS.forEach(k=>S.academicYears[S.activeAcademicYearId][k]=JSON.parse(JSON.stringify(S[k]||{})));
+  S.academicYearStars=Number(S.academicYearStars)||0;
+}
+activateAcademicYear(currentAcademicYearId());
+S.activeDay=Math.max(1,Math.min(365,programDayForDate(new Date(),S.activeAcademicYearId)));
 
 function updateSchoolStartDate(value){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value)))return;
   const d=parseDateKey(value);
   if(Number.isNaN(d.getTime())||dateKey(d)!==value)return;
   if(value.endsWith('-02-29')){alert(T('ఫిబ్రవరి 29 ప్రారంభ తేదీగా ఎంచుకోలేరు.','February 29 cannot be selected as the start date.'));return;}
-  if(!confirm(T('ప్రారంభ తేదీని మార్చితే క్యాలెండర్‌లో రోజు సంఖ్యలు మారుతాయి. కొనసాగించాలా?','Changing the start date will remap calendar day numbers. Continue?')))return;
+  if(!confirm(T('ప్రారంభ తేదీని మార్చితే కొత్త అకడమిక్ ఇయర్ తేదీలు మారుతాయి. పాత సంవత్సరాల ప్రోగ్రెస్ భద్రంగా ఉంటుంది. కొనసాగించాలా?','Changing the start date changes academic-year boundaries. Previous year progress will remain archived. Continue?')))return;
+  archiveActiveAcademicYear();
   S.programStartDate=value;
-  S.activeDay=Math.max(1,Math.min(365,programDayForDate(new Date())));
+  const newId=currentAcademicYearId();
+  if(!S.academicYears[newId])S.academicYears[newId]={id:newId,startDate:newId,endDate:dateKey(academicYearEnd(parseDateKey(newId))),yearStars:0,doneTasks:{},skippedTasks:{},doneDays:{},dailyDone:{},weekDots:{},streak:0,lastDate:''};
+  activateAcademicYear(newId);
+  S.activeDay=Math.max(1,programDayForDate(new Date(),newId));
   S.calMonth=programMonthKey(new Date());
   save();
   location.hash='calendar';
@@ -832,6 +902,7 @@ function markTaskDone(taskId, earnedStars = 2) {
   if (taskId && !S.doneTasks[taskId]) {
     S.doneTasks[taskId] = 1;
     S.stars += earnedStars;
+    S.academicYearStars = (Number(S.academicYearStars)||0) + earnedStars;
   }
   recordActivity();
   save();
@@ -850,7 +921,7 @@ function completeDayIfReady(dayNum){
   if(S.doneDays[dayNum])return false;
   const tasks=DMB_DATA.subjects.flatMap(subject=>getTasksFor(S.cls,S.lvl,dayNum,subject.id));
   if(!tasks.length||!tasks.every(task=>!!S.doneTasks[task.id]))return false;
-  S.doneDays[dayNum]=1;S.stars+=5;recordActivity();save();return true;
+  S.doneDays[dayNum]=1;S.stars+=5;S.academicYearStars=(Number(S.academicYearStars)||0)+5;recordActivity();save();return true;
 }
 function showDayComplete(dayNum){
   const msg=T('ఈరోజు పని పూర్తయింది! చాలా బాగా చేశారు. రేపు మళ్ళీ కలుద్దాం!','Today’s work is complete! Wonderful effort. We’ll meet again tomorrow!');
@@ -1503,62 +1574,72 @@ function subjects(selSub) {
 
 /* 3. 365 CALENDAR SCREEN (Month-Wise + Day-Wise across the Year) */
 function calendar(monthParam) {
-  setHelp('365 రోజుల క్యాలెండర్‌లో నిజమైన తేదీలను చూసి, ఏ రోజైనా ఎంచుకుని ఆ రోజు కార్యకలాపాలు చేయవచ్చు.','Browse the real calendar dates across your 365-day learning journey and choose any study day.');
-  const months=programMonths();
+  setHelp('365 రోజుల క్యాలెండర్‌లో నిజమైన తేదీలను చూసి, ఏ రోజైనా ఎంచుకుని ఆ రోజు కార్యకలాపాలు చేయవచ్చు.','Browse the real calendar dates and choose a study day across academic years.');
   if(monthParam){
     if(/^\d{4}-\d{2}$/.test(String(monthParam)))S.calMonth=String(monthParam);
-    else if(/^\d+$/.test(String(monthParam)))S.calMonth=months[Math.max(0,Math.min(months.length-1,Number(monthParam)-1))].key;
+    else if(/^\d+$/.test(String(monthParam))){const d=new Date(new Date().getFullYear(),Number(monthParam)-1,1);S.calMonth=programMonthKey(d);}
   }
-  if(!months.some(m=>m.key===S.calMonth))S.calMonth=months[0].key;
+  if(!/^\d{4}-\d{2}$/.test(S.calMonth))S.calMonth=programMonthKey(new Date());
   const [year,month]=S.calMonth.split('-').map(Number);
   const first=new Date(year,month-1,1),last=new Date(year,month,0);
-  const start=parseDateKey(S.programStartDate),end=addCalendarDays(start,364);
   const monthLabel=first.toLocaleDateString(isTeLang()?'te-IN':'en-IN',{month:'long',year:'numeric'});
   const weekLabels=Array.from({length:7},(_,i)=>new Date(2023,0,1+i).toLocaleDateString(isTeLang()?'te-IN':'en-IN',{weekday:'short'}));
   const cells=Array(first.getDay()).fill('<div class="cal-empty"></div>');
   for(let dateNo=1;dateNo<=last.getDate();dateNo++){
-    const date=new Date(year,month-1,dateNo);
-    const key=dateKey(date),isToday=key===todayKey(),inProgram=date>=start&&date<=end;
+    const date=new Date(year,month-1,dateNo),key=dateKey(date),isToday=key===todayKey();
+    const yearStart=academicStartForDate(date),inProgram=!!yearStart;
     if(!inProgram){
       cells.push(`<div class="cal-day cal-outside ${isToday?'today':''}" aria-label="${key}"><b>${dateNo}</b><small> </small></div>`);
       continue;
     }
-    const dayNo=programDayForDate(date),isDone=!!S.doneDays[dayNo],isLeap=isLeapCalendarDate(date);
-    cells.push(`<button class="cal-day ${isToday?'today':''} ${isDone?'done':''} ${isLeap?'leap-day':''}" onclick="location.hash='day/${dayNo}'" aria-label="${key}, Day ${dayNo}${isLeap?', leap date repeats previous learning day':''}"><b>${dateNo}${isDone?' ⭐':''}</b><small>${isLeap?T('అదే పాఠం','Same lesson'):T('రోజు','Day')+' '+dayNo}</small></button>`);
+    const yearId=academicYearId(yearStart),dayNo=academicDayForDate(date,yearStart);
+    const record=S.academicYears&&S.academicYears[yearId],isDone=!!(record&&record.doneDays&&record.doneDays[dayNo]),isLeap=isLeapCalendarDate(date);
+    cells.push(`<button class="cal-day ${isToday?'today':''} ${isDone?'done':''} ${isLeap?'leap-day':''}" onclick="location.hash='day/${dayNo}/ma/${yearId}'" aria-label="${key}, Day ${dayNo}"><b>${dateNo}${isDone?' ⭐':''}</b><small>${isLeap?T('అదే పాఠం','Same lesson'):T('రోజు','Day')+' '+dayNo}</small></button>`);
   }
-  const idx=months.findIndex(m=>m.key===S.calMonth),prev=idx>0?months[idx-1].key:'',next=idx<months.length-1?months[idx+1].key:'';
+  const prevDate=new Date(year,month-2,1),nextDate=new Date(year,month,1);
+  const prev=programMonthKey(prevDate),next=programMonthKey(nextDate);
+  const todayMonth=programMonthKey(new Date());
+  const selectedStart=academicStartForDate(new Date(year,month-1,Math.min(15,last.getDate())));
+  const yearText=selectedStart?selectedStart.getFullYear()+'–'+String(selectedStart.getFullYear()+1).slice(-2):'';
   app.innerHTML=`
     <div class="top"><b>📅 ${T('365 రోజుల క్యాలెండర్','365-Day Study Calendar')}</b></div>
     <div class="card" style="padding:12px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <label style="font-weight:800;color:var(--gd)">${T('🏫 స్కూల్ ప్రారంభ తేదీ','🏫 School Start Date')}</label>
-        <input type="date" value="${S.programStartDate}" onchange="updateSchoolStartDate(this.value)" aria-label="School Start Date" style="max-width:155px;padding:7px;border:1px solid var(--m2);border-radius:9px;font:inherit">
+      <div class="school-date-row">
+        <label>${T('🏫 స్కూల్ ప్రారంభ తేదీ','🏫 School Start Date')}</label>
+        <input type="date" value="${S.programStartDate}" onchange="updateSchoolStartDate(this.value)" aria-label="School Start Date">
       </div>
-      <small style="display:block;color:var(--muted);margin:6px 0 12px">${T('డిఫాల్ట్: జూన్ 12 · మీ స్కూల్ తేదీని మార్చుకోవచ్చు','Default: June 12 · Change this date for your school')}</small>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <button class="btn2" ${prev?`onclick="location.hash='calendar/${prev}'"`:'disabled'}>⬅</button>
-        <b style="font-size:16px;color:var(--gd);text-align:center">${monthLabel}</b>
-        <button class="btn2" ${next?`onclick="location.hash='calendar/${next}'"`:'disabled'}>➡</button>
+      <small class="school-date-help">${T('డిఫాల్ట్: జూన్ 12 · మీ స్కూల్ తేదీని మార్చుకోవచ్చు','Default: June 12 · Change this date for your school')}</small>
+      <div class="calendar-nav">
+        <button class="btn2" onclick="location.hash='calendar/${prev}'" aria-label="Previous month">‹</button>
+        <div><b>${monthLabel}</b><small>${T('అకడమిక్ ఇయర్','Academic Year')} ${yearText}</small></div>
+        <button class="btn2" onclick="location.hash='calendar/${next}'" aria-label="Next month">›</button>
       </div>
-      <div class="cal-months">${months.map(m=>`<button class="${m.key===S.calMonth?'on':''}" onclick="location.hash='calendar/${m.key}'">${m.date.toLocaleDateString(isTeLang()?'te-IN':'en-IN',{month:'short',year:'2-digit'})}</button>`).join('')}</div>
+      <div class="cal-quick-nav">
+        <button class="${S.calMonth===todayMonth?'on':''}" onclick="location.hash='calendar/${todayMonth}'">${T('ఈరోజు','Today')}</button>
+        <button onclick="location.hash='calendar/${year}-01'">${T('జనవరి','Jan')}</button>
+        <button onclick="location.hash='calendar/${year}-06'">${T('జూన్','Jun')}</button>
+        <button onclick="location.hash='calendar/${year}-12'">${T('డిసెంబర్','Dec')}</button>
+      </div>
       <div class="calendar-grid">${weekLabels.map(w=>`<div class="cal-weekday">${w}</div>`).join('')}${cells.join('')}</div>
       <p style="font-size:12px;color:var(--muted);font-weight:700;margin:12px 2px 2px">${T('పసుపు = ఈరోజు · గీతల అంచు = లీప్ డే (అదే పాఠం) · ⭐ = పూర్తయిన రోజు','Yellow = Today · Dashed purple = Leap Day (same lesson) · ⭐ = Completed day')}</p>
     </div>
     <div class="card" style="padding:12px">
       <small>${T('రోజు సంఖ్యతో వెతకండి (1–365)','Jump to a Study Day (1–365)')}</small>
-      <input type="number" min="1" max="365" placeholder="${T('రోజు సంఖ్య...','Enter day number...')}" style="width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:2px solid var(--m2);font:inherit;font-size:14px" onchange="if(this.value>=1&&this.value<=365)location.hash='day/'+this.value">
+      <input type="number" min="1" max="365" placeholder="${T('రోజు సంఖ్య...','Enter day number...')}" style="width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:2px solid var(--m2);font:inherit;font-size:14px" onchange="if(this.value>=1&&this.value<=365)location.hash='day/'+this.value+'/ma/'+currentAcademicYearId()">
     </div>`;
 }
 
 /* DAY VIEW (Subject-selectable mixed activities for any Day 1–365) */
-function day(dayNum,subId) {
+function day(dayNum,subId,yearId) {
+  yearId=yearId||currentAcademicYearId();
+  activateAcademicYear(yearId);
   dayNum=Math.min(365,Math.max(1,+dayNum||S.activeDay));
   S.activeDay=dayNum;subId=subId||'ma';save();
   setHelp(`రోజు ${dayNum} లో గణితం, తెలుగు, ఇంగ్లీష్, పరిసరాల విజ్ఞానం — ప్రతి సబ్జెక్టులో వేర్వేరు అభ్యాసాలు చేయండి!`,`Day ${dayNum}: complete the different activities in Maths, Telugu, English and EVS.`);
   const tasks=getTasksFor(S.cls,S.lvl,dayNum,subId);window._curTasks=tasks;
   const allDayTasks=DMB_DATA.subjects.flatMap(subject=>getTasksFor(S.cls,S.lvl,dayNum,subject.id));
   const completedCount=allDayTasks.filter(t=>!!S.doneTasks[t.id]).length,totalCount=allDayTasks.length;
-  const dateLabel=formatProgramDate(dayNum);
+  const dateLabel=formatProgramDate(dayNum,yearId);
   app.innerHTML=`
     <div class="top"><a href="#calendar">⬅</a><b>${T(`రోజు ${dayNum} / 365`,`Day ${dayNum} / 365`)} <span class="cls-pill">${T(`తరగతి ${S.cls}`,`Class ${S.cls}`)}</span></b></div>
     <div class="card" style="padding:11px 14px">
@@ -1566,7 +1647,7 @@ function day(dayNum,subId) {
       <div style="height:9px;background:var(--m2);border-radius:20px;overflow:hidden;margin-top:9px"><div style="height:100%;width:${Math.round(completedCount/totalCount*100)}%;background:linear-gradient(90deg,var(--g),var(--gold));border-radius:20px"></div></div>
       <small style="display:block;margin-top:6px;color:var(--muted);font-weight:800">${completedCount} / ${totalCount} ${T('కార్యకలాపాలు పూర్తయ్యాయి','activities completed')}</small>
     </div>
-    <div class="tabs">${DMB_DATA.subjects.map(subject=>`<button class="${subject.id===subId?'on':''}" onclick="location.hash='day/${dayNum}/${subject.id}'">${subject.icon} ${T(subject.te,subject.en)}</button>`).join('')}</div>
+    <div class="tabs">${DMB_DATA.subjects.map(subject=>`<button class="${subject.id===subId?'on':''}" onclick="location.hash='day/${dayNum}/${subject.id}/${yearId}'">${subject.icon} ${T(subject.te,subject.en)}</button>`).join('')}</div>
     <div class="card"><h4><span>🎮 ${T('ఈరోజు ఆటలు & అభ్యాసాలు','Activities for This Day')}</span></h4>
       <div class="games">${tasks.map((t,idx)=>`
         <button class="gbtn ${S.doneTasks[t.id]?'done-g':''}" onclick="window._curTasks[${idx}].fn()">
@@ -1591,8 +1672,8 @@ function day(dayNum,subId) {
       ${S.doneDays[dayNum]?`<b style="color:var(--gd)">🏆 ${T('ఈ రోజు పూర్తయింది!','Day completed!')}</b><p style="margin:5px 0 0;font-size:13px">${T('రేపు మళ్ళీ కలుద్దాం!','See you again tomorrow!')}</p>`:`<b style="color:var(--gd)">${T('అన్ని సబ్జెక్టుల కార్యకలాపాలు పూర్తి చేయండి','Complete all subject activities')}</b><p style="margin:5px 0 0;font-size:13px;color:var(--muted)">${T('అన్ని పనులు సరిగ్గా పూర్తయ్యాక సూరి, గిరి కలిసి అభినందిస్తారు.','Suri and Giri will celebrate together after every activity is completed.')}</p>`}
     </div>
     <div class="row" style="margin-top:12px">
-      ${dayNum>1?`<a class="btn2" href="#day/${dayNum-1}/${subId}">⬅ ${T('రోజు','Day')} ${dayNum-1}</a>`:''}
-      ${dayNum<365?`<a class="btn2" href="#day/${dayNum+1}/${subId}">${T('రోజు','Day')} ${dayNum+1} ➡</a>`:''}
+      ${dayNum>1?`<a class="btn2" href="#day/${dayNum-1}/${subId}/${yearId}">⬅ ${T('రోజు','Day')} ${dayNum-1}</a>`:''}
+      ${dayNum<365?`<a class="btn2" href="#day/${dayNum+1}/${subId}/${yearId}">${T('రోజు','Day')} ${dayNum+1} ➡</a>`:''}
     </div>`;
 }
 
@@ -1669,8 +1750,11 @@ function gifts() {
 /* ---- Router ---- */
 const ROUTES = { home, subjects, calendar, day, challenge, gifts };
 function route() {
-  const [h, a, b] = (location.hash.slice(1) || 'home').split('/');
-  try { (ROUTES[h] || home)(a, b); } catch(e) { console.error(e); home(); }
+  const [h, a, b, c] = (location.hash.slice(1) || 'home').split('/');
+  try {
+    if(h==='day') (ROUTES[h]||home)(a,b,c);
+    else { activateAcademicYear(currentAcademicYearId()); (ROUTES[h] || home)(a,b); }
+  } catch(e) { console.error(e); home(); }
   const activeNav = { day: 'calendar' }[h] || h || 'home';
   document.querySelectorAll('#nav a').forEach(el => el.classList.toggle('on', el.dataset.k === activeNav));
   hud();
