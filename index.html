@@ -372,6 +372,7 @@ nav a.on{background:var(--m);color:var(--gd);box-shadow:inset 0 0 0 1.5px rgba(2
 .wa{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;font-weight:800;border-radius:30px;padding:11px 22px;margin-top:12px;box-shadow:0 4px 12px rgba(37,211,102,.35)}
 .wa svg{width:24px;height:24px}
 .school-date-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.school-date-row label{font-weight:800;color:var(--gd);font-size:13px}.school-date-row input{max-width:155px;min-width:0;padding:7px;border:1px solid var(--m2);border-radius:9px;font:inherit;background:#fff}.school-date-help{display:block;color:var(--muted);margin:6px 0 12px}.calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}.calendar-nav>div{text-align:center;min-width:0}.calendar-nav b{display:block;font-size:16px;color:var(--gd)}.calendar-nav small{display:block;font-size:10px;color:var(--muted);font-weight:800}.calendar-nav .btn2{width:38px;height:38px;padding:0;font-size:24px;border-radius:12px}.cal-quick-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px}.cal-quick-nav button{flex:none;border:1px solid var(--m2);background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:11px;font-weight:800;color:var(--muted)}.cal-quick-nav button.on{background:var(--m);border-color:var(--g);color:var(--gd)}
+.year-progress-strip{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:linear-gradient(120deg,#f1faf4,#fff9e9);border:1px solid #dcebdc;border-radius:12px;padding:8px 10px;margin:9px 0 2px;font-size:11px;font-weight:900;color:var(--gd)}
 </style>
 </head>
 <body>
@@ -1601,6 +1602,10 @@ function calendar(monthParam) {
   const todayMonth=programMonthKey(new Date());
   const selectedStart=academicStartForDate(new Date(year,month-1,Math.min(15,last.getDate())));
   const yearText=selectedStart?selectedStart.getFullYear()+'–'+String(selectedStart.getFullYear()+1).slice(-2):'';
+  const selectedYearId=selectedStart?academicYearId(selectedStart):'';
+  const selectedYearRecord=selectedYearId?(S.academicYears&&S.academicYears[selectedYearId])||{}:{};
+  const selectedYearDone=Object.keys(selectedYearRecord.doneDays||{}).length;
+  const selectedYearStars=Number(selectedYearRecord.yearStars)||0;
   app.innerHTML=`
     <div class="top"><b>📅 ${T('365 రోజుల క్యాలెండర్','365-Day Study Calendar')}</b></div>
     <div class="card" style="padding:12px">
@@ -1614,6 +1619,7 @@ function calendar(monthParam) {
         <div><b>${monthLabel}</b><small>${T('అకడమిక్ ఇయర్','Academic Year')} ${yearText}</small></div>
         <button class="btn2" onclick="location.hash='calendar/${next}'" aria-label="Next month">›</button>
       </div>
+      ${selectedYearId?`<div class="year-progress-strip"><span>⭐ ${selectedYearStars} ${T('స్టార్లు','Stars')}</span><span>🏆 ${selectedYearDone}/365 ${T('రోజులు పూర్తి','days completed')}</span></div>`:''}
       <div class="cal-quick-nav">
         <button class="${S.calMonth===todayMonth?'on':''}" onclick="location.hash='calendar/${todayMonth}'">${T('ఈరోజు','Today')}</button>
         <button onclick="location.hash='calendar/${year}-01'">${T('జనవరి','Jan')}</button>
