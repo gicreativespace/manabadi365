@@ -525,7 +525,7 @@ const p2 = n => String(n).padStart(2, '0');
 const todayKey = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 S.programStartDate=S.programStartDate||todayKey();
 /* A leap-day launch starts on Feb 28 so Feb 29 repeats the same learning day. */
-if(/^\\d{4}-02-29$/.test(S.programStartDate))S.programStartDate=S.programStartDate.slice(0,8)+'28';
+if(/^\d{4}-02-29$/.test(S.programStartDate))S.programStartDate=S.programStartDate.slice(0,8)+'28';
 S.lvl=2;
 /* Keep earlier completed/skipped activity records when merging the old levels. */
 ['doneTasks','skippedTasks'].forEach(field=>{
