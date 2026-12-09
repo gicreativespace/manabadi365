@@ -1500,8 +1500,12 @@ function calendar(monthParam) {
   const cells=Array(first.getDay()).fill('<div class="cal-empty"></div>');
   for(let dateNo=1;dateNo<=last.getDate();dateNo++){
     const date=new Date(year,month-1,dateNo);
-    if(date<start||date>end){cells.push('<div class="cal-empty"></div>');continue;}
-    const dayNo=programDayForDate(date),key=dateKey(date),isToday=key===todayKey(),isDone=!!S.doneDays[dayNo],isLeap=isLeapCalendarDate(date);
+    const key=dateKey(date),isToday=key===todayKey(),inProgram=date>=start&&date<=end;
+    if(!inProgram){
+      cells.push(`<div class="cal-day cal-outside ${isToday?'today':''}" aria-label="${key}"><b>${dateNo}</b><small> </small></div>`);
+      continue;
+    }
+    const dayNo=programDayForDate(date),isDone=!!S.doneDays[dayNo],isLeap=isLeapCalendarDate(date);
     cells.push(`<button class="cal-day ${isToday?'today':''} ${isDone?'done':''} ${isLeap?'leap-day':''}" onclick="location.hash='day/${dayNo}'" aria-label="${key}, Day ${dayNo}${isLeap?', leap date repeats previous learning day':''}"><b>${dateNo}${isDone?' ⭐':''}</b><small>${isLeap?T('అదే పాఠం','Same lesson'):T('రోజు','Day')+' '+dayNo}</small></button>`);
   }
   const idx=months.findIndex(m=>m.key===S.calMonth),prev=idx>0?months[idx-1].key:'',next=idx<months.length-1?months[idx+1].key:'';
