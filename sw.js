@@ -1,4 +1,4 @@
-const CACHE_NAME = 'digital-mana-badi-master-365-v1';
+const CACHE_NAME = 'digital-mana-badi-master-365-v2';
 const ASSETS = [
   './',
   './index.html',
