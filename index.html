@@ -675,7 +675,7 @@ function say(txt, lang, cb, character) {
   try{
     SS.cancel();
     const u=new SpeechSynthesisUtterance(txt),L=lang||(/[\u0C00-\u0C7F]/.test(txt)?'te-IN':'en-IN');
-    u.lang=L;u.rate=0.92;
+    u.lang=L;u.rate=0.92;u.pitch=who==='giri'?1.14:0.9;
     const voices=SS.getVoices(),langVoices=voices.filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(L.slice(0,2).toLowerCase()));
     const pattern=who==='giri'?/female|woman|girl|heera|zira|samantha|susan|aria|jenny|neerja/i:/male|man|boy|ravi|david|mark|guy|prabhat|madhur/i;
     const gender=who==='giri'?'female':'male';
