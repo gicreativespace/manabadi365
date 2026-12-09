@@ -663,44 +663,41 @@ const T = (te, en) => isTeLang() ? te : en;
 /* ---- Speech Synthesis & Suri-Giri Voice Encouragement ---- */
 const SS = (typeof window.speechSynthesis !== 'undefined') ? window.speechSynthesis : null;
 let lastSay = null, sayId = 0;
-function say(txt, lang, cb) {
+function say(txt, lang, cb, character) {
   if (!window.__homeCharacterVoice) { if (cb) cb(); return; }
-  txt = String(txt);
-  lastSay = [txt, lang];
-  const id = ++sayId;
-  let finished = false;
-  const fin = () => { if (finished || id !== sayId) return; finished = true; if (cb) cb(); };
-  const est = 900 + txt.length * 75;
-  if (!SS || S.mute || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (cb) setTimeout(fin, Math.min(est, 1400));
-    return;
-  }
-  try {
+  txt=String(txt);
+  const who=character||window.__preferredCharacterVoice||'suri';
+  lastSay=[txt,lang,who];
+  const id=++sayId,est=900+txt.length*75;
+  let finished=false;
+  const fin=()=>{if(finished||id!==sayId)return;finished=true;if(cb)cb();};
+  if(!SS||S.mute||typeof SpeechSynthesisUtterance==='undefined'){if(cb)setTimeout(fin,Math.min(est,1400));return;}
+  try{
     SS.cancel();
-    const u = new SpeechSynthesisUtterance(txt);
-    const L = lang || (/[\u0C00-\u0C7F]/.test(txt) ? 'te-IN' : 'en-IN');
-    u.lang = L;
-    u.rate = 0.92;
-    const v = SS.getVoices().find(v => v.lang && v.lang.replace('_', '-').startsWith(L.slice(0, 2)));
-    if (v) u.voice = v;
-    u.onend = () => setTimeout(fin, 250);
-    u.onerror = () => setTimeout(fin, 500);
-    setTimeout(() => { try { SS.speak(u); } catch(e) {} }, 40);
-    if (cb) setTimeout(fin, est + 2500);
-  } catch(e) {
-    if (cb) setTimeout(fin, 600);
-  }
+    const u=new SpeechSynthesisUtterance(txt),L=lang||(/[\u0C00-\u0C7F]/.test(txt)?'te-IN':'en-IN');
+    u.lang=L;u.rate=0.92;
+    const voices=SS.getVoices(),langVoices=voices.filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(L.slice(0,2).toLowerCase()));
+    const pattern=who==='giri'?/female|woman|girl|heera|zira|samantha|susan|aria|jenny|neerja/i:/male|man|boy|ravi|david|mark|guy|prabhat|madhur/i;
+    const gender=who==='giri'?'female':'male';
+    const preferred=langVoices.find(v=>String(v.gender||'').toLowerCase()===gender)||langVoices.find(v=>pattern.test(v.name||''));
+    const chosen=preferred||langVoices[0]||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith('en'));
+    if(chosen)u.voice=chosen;
+    u.onend=()=>setTimeout(fin,250);u.onerror=()=>setTimeout(fin,500);
+    setTimeout(()=>{try{SS.speak(u);}catch(e){}},40);if(cb)setTimeout(fin,est+2500);
+  }catch(e){if(cb)setTimeout(fin,600);}
 }
-function repeatSay() { if (lastSay) say(lastSay[0], lastSay[1]); }
+function repeatSay(){if(lastSay)say(lastSay[0],lastSay[1],null,lastSay[2]);}
 
 function sgRandomPraise() {
   const who = Math.random() < 0.5 ? 'suri' : 'giri';
+  window.__preferredCharacterVoice=who;
   const pool = isTeLang() ? DMB_DATA.voiceLines[who].praiseTe : DMB_DATA.voiceLines[who].praiseEn;
   const line = pool[Math.floor(Math.random() * pool.length)];
   return { who, line };
 }
 function sgRetryLine() {
   const who = Math.random() < 0.5 ? 'suri' : 'giri';
+  window.__preferredCharacterVoice=who;
   const pool = isTeLang() ? DMB_DATA.voiceLines[who].retryTe : DMB_DATA.voiceLines[who].retryEn;
   return { who, line: pool[Math.floor(Math.random() * pool.length)] };
 }
@@ -827,7 +824,7 @@ function getTasksFor(cls, lvl, dayNum, subId) {
                : cls === 4 ? (lvl === 1 ? 1000 : lvl === 2 ? 5000 : 10000)
                : (lvl === 1 ? 5000 : lvl === 2 ? 25000 : 99999);
     const tasks = [
-      { id: `ma_${cls}_${lvl}_${dayNum}_1`, icon: '✍️', te: 'సంఖ్యలు రాయడం & గుర్తించడం', en: 'Number Writing & Tracing', descTe: `1 నుండి ${cls <= 2 ? 20 : 50} వరకు అంకెలు దిద్దండి`, descEn: `Trace numbers cleanly with guides`, fn: () => runTracingGame(T('సంఖ్యలు రాద్దాం ✍️', 'Trace Numbers ✍️'), Array.from({length: 5}, (_, i) => String(((dayNum + i) % (cls <= 2 ? 15 : 40)) + 1)), `ma_${cls}_${lvl}_${dayNum}_1`) },
+      { id: `ma_${cls}_${lvl}_${dayNum}_1${cls>=3?'_v2':''}`, icon: cls<=2?'✍️':'🧠', te: cls<=2?'సంఖ్యలు రాయడం & గుర్తించడం':'మానసిక గణితం · వేగంగా ఆలోచించు', en: cls<=2?'Number Writing & Tracing':'Mental Maths & Quick Thinking', descTe: cls<=2?'సంఖ్యలను గుర్తించి దిద్దండి':'కూడిక, తీసివేత, గుణకారం లెక్కలను మనసులో చేయండి', descEn: cls<=2?'Trace numbers cleanly with guides':'Solve daily arithmetic challenges mentally', fn: () => { if(cls<=2)return runTracingGame(T('సంఖ్యలు రాద్దాం ✍️','Trace Numbers ✍️'),Array.from({length:5},(_,i)=>String(((dayNum+i)%15)+1),`ma_${cls}_${lvl}_${dayNum}_1`); const qs=Array.from({length:5},(_,i)=>{const a=rnd(12+cls*4,80+cls*35),b=rnd(2,Math.max(8,Math.floor(a/2))),op=['+','−','×'][(dayNum+i+lvl)%3],ans=op==='+'?a+b:op==='−'?a-b:a*b;return {p:'Calculate mentally and choose the answer.',big:`${a} ${op} ${b} = ?`,o:opts3(ans,[ans+2,Math.max(0,ans-3),ans+7]),a:ans,hint:'Break the calculation into smaller steps.'};}); runMCQ(T('మానసిక గణితం','Mental Maths'),qs,`ma_${cls}_${lvl}_${dayNum}_1_v2`,'మనసులో లెక్కించి జవాబు ఎంచుకోండి.','Solve mentally and choose the correct answer.'); } },
       { id: `ma_${cls}_${lvl}_${dayNum}_2`, icon: '⚖️', te: 'పెద్దది · చిన్నది · మధ్య సంఖ్య', en: 'Larger, Smaller & Middle Numbers', descTe: `${maxN} లోపు సంఖ్యల పోలిక`, descEn: `Compare & find middle numbers up to ${maxN}`, fn: () => runMathCompareGame(maxN, `ma_${cls}_${lvl}_${dayNum}_2`) },
       { id: `ma_${cls}_${lvl}_${dayNum}_3`, icon: '🪜', te: 'ఆరోహణ & అవరోహణ క్రమం', en: 'Ascending & Descending Order', descTe: 'చిన్న నుండి పెద్ద / పెద్ద నుండి చిన్న క్రమం', descEn: 'Order numbers step-by-step', fn: () => runMathOrderGame(maxN, `ma_${cls}_${lvl}_${dayNum}_3`) },
       { id: `ma_${cls}_${lvl}_${dayNum}_4`, icon: '➕', te: cls <= 2 ? 'కూడిక & తీసివేత ఆట' : 'ఎక్కాలు · +, −, ×, ÷ సాధన', en: cls <= 2 ? 'Addition & Subtraction' : 'Tables & 4 Operations (+, −, ×, ÷)', descTe: 'సూరి-గిరితో లెక్కల సవాలు', descEn: 'Interactive arithmetic & multiplication tables', fn: () => runMathOpsGame(cls, lvl, `ma_${cls}_${lvl}_${dayNum}_4`) },
@@ -836,33 +833,93 @@ function getTasksFor(cls, lvl, dayNum, subId) {
     return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
-  if (subId === 'te') {
-    const allLetters = [...DMB_DATA.telugu.achulu, ...DMB_DATA.telugu.hallulu];
-    const startIdx = (dayNum * 3) % (allLetters.length - 5);
-    const sliceLetters = allLetters.slice(startIdx, startIdx + 5);
-    const words = DMB_DATA.telugu.words.filter(w => w.c <= Math.max(2, cls));
-    const tasks = [
-      { id: `te_${cls}_${lvl}_${dayNum}_1`, icon: '✍️', te: 'అచ్చులు & హల్లులు రాయడం', en: 'Telugu Letters Tracing', descTe: `అక్షరాలు: ${sliceLetters.join(', ')}`, descEn: `Trace Telugu letters: ${sliceLetters.join(', ')}`, fn: () => runTracingGame('తెలుగు అక్షరాలు రాద్దాం ✍️', sliceLetters, `te_${cls}_${lvl}_${dayNum}_1`) },
-      { id: `te_${cls}_${lvl}_${dayNum}_2`, icon: '🖼️', te: 'బొమ్మ చూసి సరైన పదం · పదం చూసి బొమ్మ', en: 'Picture ↔ Word Matching', descTe: 'చిత్రాలు మరియు తెలుగు పదాల జత', descEn: 'Match pictures to Telugu words & vice versa', fn: () => runTeluguPicWordGame(words, `te_${cls}_${lvl}_${dayNum}_2`) },
-      { id: `te_${cls}_${lvl}_${dayNum}_3`, icon: '🔤', te: 'గుణింతాలు & వత్తులు ఆట', en: 'Guninthalu & Vatthulu Builder', descTe: 'గుణింత గుర్తులు & ద్విత్వాక్షర పదాలు', descEn: 'Build Guninthalu & Vatthulu words', fn: () => runTeluguGuninthaluVatthuGame(lvl, `te_${cls}_${lvl}_${dayNum}_3`) },
-      { id: `te_${cls}_${lvl}_${dayNum}_4`, icon: '📜', te: 'వ్యతిరేక పదాలు & నీతి పద్యాలు', en: 'Opposites & Moral Poems', descTe: 'వేమన / సుమతీ పద్యాలు & వ్యతిరేక పదాలు', descEn: 'Telugu opposites & classic moral verses', fn: () => runTeluguPoemOppGame(`te_${cls}_${lvl}_${dayNum}_4`) }
+  if(subId==='te'){
+    if(cls>=3){
+      const passageBank=[
+        {p:'మన ఊరిలోని చెరువు వర్షపు నీటితో నిండింది. గ్రామస్థులు చెరువు చుట్టూ మొక్కలు నాటారు. పక్షులు, చేపలు తిరిగి కనిపించాయి. పిల్లలు నీటిని వృథా చేయకూడదని నిర్ణయించుకున్నారు.',a:['వర్షపు నీటితో','మొక్కలు','పక్షులు, చేపలు','నీటిని వృథా చేయకూడదు','ప్రకృతి సంరక్షణ'],q:['చెరువు దేనితో నిండింది?','గ్రామస్థులు ఏమి నాటారు?','ఏవి తిరిగి కనిపించాయి?','పిల్లలు ఏ నిర్ణయం తీసుకున్నారు?','ఈ పేరా ప్రధాన భావం ఏమిటి?'],o:[['వర్షపు నీటితో','సముద్రపు నీటితో','పాలతో'],['మొక్కలు','బొమ్మలు','రాళ్లు'],['పక్షులు, చేపలు','వాహనాలు','పుస్తకాలు'],['నీటిని వృథా చేయకూడదు','చెట్లను నరకాలి','చెరువును మూసేయాలి'],['ప్రకృతి సంరక్షణ','ఆటల పోటీ','ప్రయాణం']]},
+        {p:'రాము పాఠశాలకు వెళ్లే ముందు పుస్తకాలు సర్దుకుంటాడు. ఒకరోజు స్నేహితుడి పెన్సిల్ పోయిందని తెలిసి తన దగ్గర ఉన్న అదనపు పెన్సిల్ ఇచ్చాడు. స్నేహితుడు కృతజ్ఞతలు తెలిపాడు.',a:['పాఠశాలకు వెళ్లే ముందు','పెన్సిల్','అదనపు పెన్సిల్','కృతజ్ఞతలు','సహాయం చేసే మనసు'],q:['రాము ఎప్పుడు పుస్తకాలు సర్దుకుంటాడు?','స్నేహితుడికి ఏమి పోయింది?','రాము ఏమి ఇచ్చాడు?','స్నేహితుడు ఏమి తెలిపాడు?','రాము ఏ మంచి గుణాన్ని చూపించాడు?'],o:[['పాఠశాలకు వెళ్లే ముందు','రాత్రి భోజనం తర్వాత','ఆట ముగిసిన తర్వాత'],['పెన్సిల్','పుస్తకం','బ్యాగు'],['అదనపు పెన్సిల్','బొమ్మ','పండు'],['కృతజ్ఞతలు','కోపం','భయం'],['సహాయం చేసే మనసు','అలసత్వం','అహంకారం']]}
+      ];
+      const passage=passageBank[(dayNum+cls+lvl)%passageBank.length];
+      const reading=passage.q.map((p,i)=>({p,big:passage.p,o:passage.o[i],a:passage.a[i],hint:'పేరాలోని సమాచారాన్ని మళ్లీ చదివి ఆధారంతో జవాబు ఎంచుకోండి.'}));
+      const grammar=[
+        {p:'“పిల్లలు పాఠశాలకు వెళ్లారు” వాక్యంలో క్రియ ఏది?',big:'క్రియను గుర్తించండి',o:['పిల్లలు','పాఠశాలకు','వెళ్లారు'],a:'వెళ్లారు',hint:'చర్యను తెలిపే పదమే క్రియ.'},
+        {p:'“పచ్చని చెట్టు”లో విశేషణం ఏది?',big:'విశేషణాన్ని గుర్తించండి',o:['పచ్చని','చెట్టు','లో'],a:'పచ్చని',hint:'నామవాచక లక్షణాన్ని తెలిపేది విశేషణం.'},
+        {p:'బహువచన పదాన్ని ఎంచుకోండి.',big:'ఏది బహువచనం?',o:['పుస్తకాలు','పుస్తకం','బల్ల'],a:'పుస్తకాలు',hint:'ఒకటి కంటే ఎక్కువను తెలిపే పదం.'},
+        {p:'ప్రశ్నార్థక వాక్యం చివర ఏ గుర్తు వాడాలి?',big:'విరామ చిహ్నం',o:['?','.','!'],a:'?',hint:'ప్రశ్న అడిగేటప్పుడు ప్రశ్నార్థకం వాడాలి.'},
+        {p:'“అమ్మ వంట చేసింది” వాక్యంలో నామవాచకం ఏది?',big:'నామవాచకాన్ని గుర్తించండి',o:['అమ్మ','చేసింది','వేగంగా'],a:'అమ్మ',hint:'వ్యక్తి, స్థలం లేదా వస్తువు పేరును తెలిపేది నామవాచకం.'},
+        {p:'“సంతోషం”కు దగ్గర అర్థం ఏది?',big:'సమానార్థక పదం',o:['ఆనందం','దుఃఖం','కోపం'],a:'ఆనందం',hint:'దాదాపు ఒకే అర్థాన్ని ఇచ్చే పదాన్ని ఎంచుకోండి.'}
+      ];
+      const sentence=[
+        {p:'సరైన వాక్యాన్ని ఎంచుకోండి.',big:'వాక్య నిర్మాణం',o:['పక్షులు ఆకాశంలో ఎగురుతాయి.','ఆకాశంలో పక్షులు ఎగురుతాయి పక్షులు.','ఎగురుతాయి పక్షులు ఆకాశం.'],a:'పక్షులు ఆకాశంలో ఎగురుతాయి.',hint:'పదాల అర్థం, వాక్య క్రమం రెండూ సరిపోవాలి.'},
+        {p:'“వేగంగా” ఏ రకమైన పదం?',big:'పదభేదం',o:['క్రియా విశేషణం','నామవాచకం','సర్వనామం'],a:'క్రియా విశేషణం',hint:'చర్య ఎలా జరిగిందో తెలిపే పదం.'},
+        {p:'వాక్యం పూర్తయినప్పుడు సాధారణంగా ఏ గుర్తు వాడాలి?',big:'విరామ చిహ్నం',o:['.','?',';'],a:'.',hint:'సాధారణ ప్రకటన వాక్యానికి పూర్ణవిరామం.'},
+        {p:'“చిన్న” అనే పదానికి వ్యతిరేక పదం ఏది?',big:'వ్యతిరేక పదం',o:['పెద్ద','మృదువు','కొత్త'],a:'పెద్ద',hint:'విరుద్ధమైన అర్థం ఉన్న పదాన్ని ఎంచుకోండి.'},
+        {p:'“నేను, నువ్వు” కలిపి సూచించే పదం ఏది?',big:'సర్వనామం',o:['మనము','వారు','అతడు'],a:'మనము',hint:'మాట్లాడేవారిని, వినేవారిని కలిపి సూచిస్తుంది.'}
+      ];
+      const opposites=pick(DMB_DATA.telugu.opposites,5).map(([w,a])=>({p:`“${w}”కు వ్యతిరేక పదం ఏది?`,big:w,o:opts3(a,DMB_DATA.telugu.opposites.flat()),a,hint:'పదానికి విరుద్ధమైన అర్థాన్ని ఆలోచించండి.'}));
+      const tasks=[
+        {id:`te_${cls}_${lvl}_${dayNum}_1_v2`,icon:'📖',te:'పఠన అవగాహన',en:'Reading Comprehension',descTe:'చిన్న పేరా చదివి భావాన్ని అర్థం చేసుకోండి',descEn:'Read a passage and answer five questions',fn:()=>runMCQ(T('తెలుగు పఠన అవగాహన','Telugu Reading'),reading,`te_${cls}_${lvl}_${dayNum}_1_v2`,'పేరా చదివి ఐదు ప్రశ్నలకు జవాబులు ఎంచుకోండి.','Read the passage and answer five questions.')},
+        {id:`te_${cls}_${lvl}_${dayNum}_2_v2`,icon:'🔎',te:'పదజాలం · వ్యతిరేక పదాలు',en:'Vocabulary & Opposites',descTe:'పదాల అర్థాలు, వ్యతిరేక పదాలు గుర్తించండి',descEn:'Explore word meanings and opposites',fn:()=>runMCQ(T('పదజాలం ఆట','Vocabulary Challenge'),opposites,`te_${cls}_${lvl}_${dayNum}_2_v2`,'సరైన వ్యతిరేక పదాన్ని ఎంచుకోండి.','Choose the correct opposite.')},
+        {id:`te_${cls}_${lvl}_${dayNum}_3_v2`,icon:'🧩',te:'వ్యాకరణం · పదభేదాలు',en:'Grammar & Parts of Speech',descTe:'నామవాచకం, క్రియ, విశేషణం గుర్తించండి',descEn:'Identify nouns, verbs and adjectives',fn:()=>runMCQ(T('తెలుగు వ్యాకరణం','Telugu Grammar'),pick(grammar,5),`te_${cls}_${lvl}_${dayNum}_3_v2`,'వ్యాకరణ ప్రశ్నలకు జవాబులు ఎంచుకోండి.','Choose the correct grammar answers.')},
+        {id:`te_${cls}_${lvl}_${dayNum}_4_v2`,icon:'🗣️',te:'వాక్య నిర్మాణం',en:'Sentence Skills',descTe:'సరైన వాక్యాన్ని, విరామ చిహ్నాన్ని గుర్తించండి',descEn:'Choose correct sentences and punctuation',fn:()=>runMCQ(T('వాక్య నిర్మాణం','Sentence Skills'),pick(sentence,5),`te_${cls}_${lvl}_${dayNum}_4_v2`,'సరైన వాక్యాన్ని ఎంచుకోండి.','Choose the correctly formed sentence.')},
+        {id:`te_${cls}_${lvl}_${dayNum}_5_v2`,icon:'🌟',te:'పదాల అన్వేషణ',en:'Word Detective',descTe:'సందర్భాన్ని బట్టి సరైన పదాన్ని గుర్తించండి',descEn:'Use meaning and context to find the right word',fn:()=>runMCQ(T('పదాల అన్వేషణ','Word Detective'),pick(opposites.concat(sentence),5),`te_${cls}_${lvl}_${dayNum}_5_v2`,'ఆలోచించి సరైన పదాన్ని ఎంచుకోండి.','Think carefully and choose the best answer.')}
+      ];
+      return seedTasks(tasks,cls,lvl,dayNum,subId);
+    }
+    const allLetters=[...DMB_DATA.telugu.achulu,...DMB_DATA.telugu.hallulu],startIdx=(dayNum*3)%(allLetters.length-5),sliceLetters=allLetters.slice(startIdx,startIdx+5),words=DMB_DATA.telugu.words.filter(w=>w.c<=Math.max(2,cls));
+    const tasks=[
+      {id:`te_${cls}_${lvl}_${dayNum}_1`,icon:'✍️',te:'అచ్చులు & హల్లులు రాయడం',en:'Telugu Letters Tracing',descTe:`అక్షరాలు: ${sliceLetters.join(', ')}`,descEn:`Trace Telugu letters: ${sliceLetters.join(', ')}`,fn:()=>runTracingGame('తెలుగు అక్షరాలు రాద్దాం ✍️',sliceLetters,`te_${cls}_${lvl}_${dayNum}_1`)},
+      {id:`te_${cls}_${lvl}_${dayNum}_2`,icon:'🖼️',te:'బొమ్మ చూసి సరైన పదం · పదం చూసి బొమ్మ',en:'Picture ↔ Word Matching',descTe:'చిత్రాలు మరియు తెలుగు పదాల జత',descEn:'Match pictures to Telugu words & vice versa',fn:()=>runTeluguPicWordGame(words,`te_${cls}_${lvl}_${dayNum}_2`)},
+      {id:`te_${cls}_${lvl}_${dayNum}_3`,icon:'🔤',te:'గుణింతాలు & వత్తులు ఆట',en:'Guninthalu & Vatthulu Builder',descTe:'గుణింత గుర్తులు & ద్విత్వాక్షర పదాలు',descEn:'Build Guninthalu & Vatthulu words',fn:()=>runTeluguGuninthaluVatthuGame(lvl,`te_${cls}_${lvl}_${dayNum}_3`)},
+      {id:`te_${cls}_${lvl}_${dayNum}_4`,icon:'📜',te:'వ్యతిరేక పదాలు & నీతి పద్యాలు',en:'Opposites & Moral Poems',descTe:'వేమన / సుమతీ పద్యాలు & వ్యతిరేక పదాలు',descEn:'Telugu opposites & classic moral verses',fn:()=>runTeluguPoemOppGame(`te_${cls}_${lvl}_${dayNum}_4`)}
     ];
-    tasks.push({id:`te_${cls}_${lvl}_${dayNum}_5`,icon:'🧩',te:cls<=2?'పదం – బొమ్మ జత':'వ్యతిరేక పదాల ఆలోచన',en:cls<=2?'Word & Picture Match':'Opposites Thinking Game',descTe:cls<=2?'పదాన్ని సరైన బొమ్మతో జత చేయండి':'పదానికి సరైన వ్యతిరేక పదాన్ని గుర్తించండి',descEn:cls<=2?'Match each word with its picture':'Choose the correct opposite word',fn:()=>{let qs;if(cls<=2){const bank=DMB_DATA.telugu.words.filter(w=>w.c<=cls);const sample=pick(bank,5);qs=sample.map(item=>({p:'ఈ పదానికి సరైన బొమ్మను ఎంచుకోండి:',big:item.w,o:opts3(item.e,bank.map(x=>x.e)),a:item.e,hint:'పదాన్ని నెమ్మదిగా చదివి బొమ్మను గుర్తించండి.'}));}else{const bank=DMB_DATA.telugu.opposites;const sample=pick(bank,5);qs=sample.map(([word,opposite])=>({p:`${word} అనే పదానికి వ్యతిరేక పదం ఏది?`,big:word,o:opts3(opposite,bank.flat()),a:opposite,hint:'పదానికి విరుద్ధమైన అర్థం ఉన్న పదాన్ని ఆలోచించండి.'}));}runMCQ(T('తెలుగు పదాల జ్ఞాన ఆట','Telugu Word Discovery'),qs,`te_${cls}_${lvl}_${dayNum}_5`,'పదాన్ని చదివి సరైన జవాబును ఎంచుకోండి.','Read each word and choose the correct answer.');}});
+    tasks.push({id:`te_${cls}_${lvl}_${dayNum}_5`,icon:'🧩',te:'పదం – బొమ్మ జత',en:'Word & Picture Match',descTe:'పదాన్ని సరైన బొమ్మతో జత చేయండి',descEn:'Match each word with its picture',fn:()=>{const bank=DMB_DATA.telugu.words.filter(w=>w.c<=cls),sample=pick(bank,5),qs=sample.map(item=>({p:'ఈ పదానికి సరైన బొమ్మను ఎంచుకోండి:',big:item.w,o:opts3(item.e,bank.map(x=>x.e)),a:item.e,hint:'పదాన్ని నెమ్మదిగా చదివి బొమ్మను గుర్తించండి.'}));runMCQ(T('తెలుగు పదాల జ్ఞాన ఆట','Telugu Word Discovery'),qs,`te_${cls}_${lvl}_${dayNum}_5`,'పదాన్ని చదివి సరైన జవాబును ఎంచుకోండి.','Read each word and choose the correct answer.');}});
     return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
-  if (subId === 'en') {
-    const alpha = DMB_DATA.english.alphabet;
-    const sIdx = (dayNum * 3) % (alpha.length - 4);
-    const sliceAlpha = alpha.slice(sIdx, sIdx + 4);
-    const words = DMB_DATA.english.words.filter(w => w.c <= Math.max(2, cls));
-    const tasks = [
-      { id: `en_${cls}_${lvl}_${dayNum}_1`, icon: '✍️', te: 'Capital & Small Letters రాయడం', en: 'Capital & Small Letters Tracing', descTe: `Letters: ${sliceAlpha.map(x => x[0] + x[0].toLowerCase()).join(', ')}`, descEn: `Trace uppercase & lowercase letters`, fn: () => runTracingGame('English Letters Tracing ✍️', sliceAlpha.flatMap(x => [x[0], x[0].toLowerCase()]), `en_${cls}_${lvl}_${dayNum}_1`) },
-      { id: `en_${cls}_${lvl}_${dayNum}_2`, icon: '🖼️', te: 'Picture Identify & Word Match', en: 'Picture Identify & Word Match', descTe: 'బొమ్మ చూసి ఇంగ్లీష్ పదం గుర్తించండి', descEn: 'Match pictures, letters & everyday words', fn: () => runEnglishPicWordGame(words, alpha, `en_${cls}_${lvl}_${dayNum}_2`) },
-      { id: `en_${cls}_${lvl}_${dayNum}_3`, icon: '🃏', te: 'Memory Pairs & Word Builder', en: 'Funny Pairs & Word Builder', descTe: 'జతలు కనుగొనండి & పదం కట్టండి', descEn: 'Flip matching pairs & spell words', fn: () => runEnglishFunnyMatchGame(words, `en_${cls}_${lvl}_${dayNum}_3`) },
-      { id: `en_${cls}_${lvl}_${dayNum}_4`, icon: '💬', te: 'Opposites & Daily Conversation', en: 'Opposites & Polite Conversation', descTe: 'రోజువారీ సంభాషణ & వ్యతిరేక పదాలు', descEn: 'Everyday English greetings & opposites', fn: () => runEnglishConvGame(`en_${cls}_${lvl}_${dayNum}_4`) }
+  if(subId==='en'){
+    const words=DMB_DATA.english.words.filter(w=>w.c<=Math.max(5,cls));
+    if(cls>=3){
+      const passageBank=[
+        {p:'Mina found a small bird near the garden. She placed a bowl of water nearby and informed her teacher. The bird soon flew to a tree. Mina felt happy because she had helped a living creature.',q:['Where did Mina find the bird?','What did she place nearby?','Whom did Mina inform?','Where did the bird fly?','What is the main idea?'],a:['Near the garden','A bowl of water','Her teacher','To a tree','Kindness towards living things'],o:[['Near the garden','In a classroom','On a bus'],['A bowl of water','A toy car','A book'],['Her teacher','A shopkeeper','A driver'],['To a tree','Into a box','Under a desk'],['Kindness towards living things','Winning a race','Buying toys']]},
+        {p:'A library is a quiet place where people read and learn. Books help us discover new ideas and understand the world. We should return borrowed books on time and keep them clean.',q:['What do people do in a library?','What do books help us discover?','How should we keep books?','When should borrowed books be returned?','Choose the best title.'],a:['Read and learn','New ideas','Clean','On time','Why Libraries Matter'],o:[['Read and learn','Play football','Cook food'],['New ideas','Traffic only','Weather only'],['Clean','Wet','Torn'],['On time','Never','After many years'],['Why Libraries Matter','A Picnic Day','My Bicycle']]},
+        {p:'The village children started a clean-up club. Every Saturday they collected litter, separated recyclable items and reminded neighbours to use bins. Their street became cleaner and safer.',q:['What club did the children start?','When did they meet?','What did they separate?','What did they ask neighbours to use?','What changed after their work?'],a:['A clean-up club','Every Saturday','Recyclable items','Bins','The street became cleaner'],o:[['A clean-up club','A music club','A sports club'],['Every Saturday','Every Monday','Every night'],['Recyclable items','School uniforms','Vegetables'],['Bins','Rivers','Roads'],['The street became cleaner','The street became noisier','The street disappeared']]}
+      ];
+      const passage=passageBank[(dayNum+cls+lvl)%passageBank.length],reading=passage.q.map((p,i)=>({p,big:passage.p,o:passage.o[i],a:passage.a[i],hint:'Read the passage again and find the sentence that supports your answer.'}));
+      const grammar=[
+        {p:'Choose the correct verb: “She ___ to school every day.”',big:'Present tense',o:['goes','go','going'],a:'goes',hint:'With she/he/it, the simple present verb usually takes -s.'},
+        {p:'Choose the plural of “child”.',big:'Plural nouns',o:['children','childs','childes'],a:'children',hint:'This is an irregular plural.'},
+        {p:'Choose the correct article: “___ honest person”.',big:'Articles',o:['An','A','The a'],a:'An',hint:'Use “an” before a vowel sound.'},
+        {p:'Which word is an adjective?',big:'Parts of speech',o:['beautiful','quickly','jump'],a:'beautiful',hint:'An adjective describes a noun.'},
+        {p:'Choose the correct pronoun for “Ravi and I”.',big:'Pronouns',o:['We','They','He'],a:'We',hint:'The speaker is included, so use first-person plural.'},
+        {p:'Choose the past tense of “bring”.',big:'Verb forms',o:['brought','bringed','brings'],a:'brought',hint:'This verb has an irregular past form.'},
+        {p:'Choose the correctly punctuated sentence.',big:'Punctuation',o:['Where are you going?','Where are you going.','where are you going'],a:'Where are you going?',hint:'A direct question ends with a question mark.'}
+      ];
+      const sentence=[
+        {p:'Choose the correct sentence.',big:'Sentence structure',o:['The children are playing.','The children is playing.','Children playing are the.'],a:'The children are playing.',hint:'Check subject–verb agreement and word order.'},
+        {p:'Choose the best joining word: “I was tired, ___ I finished my work.”',big:'Conjunctions',o:['but','because','or'],a:'but',hint:'Choose a word that shows contrast.'},
+        {p:'Which sentence gives a polite request?',big:'Everyday English',o:['Could you please help me?','Give it now!','You must do it.'],a:'Could you please help me?',hint:'Polite requests often use could or please.'},
+        {p:'Choose the word closest in meaning to “rapid”.',big:'Synonyms',o:['quick','slow','quiet'],a:'quick',hint:'Look for a word with a similar meaning.'},
+        {p:'Choose the opposite of “generous”.',big:'Antonyms',o:['selfish','kind','helpful'],a:'selfish',hint:'Choose the word with the opposite meaning.'}
+      ];
+      const vocab=pick(words,5).map(item=>({p:'Choose the word that matches the meaning:',big:item.hint,o:opts3(item.w,words.map(x=>x.w)),a:item.w,hint:'Use the clue to identify the correct vocabulary word.'}));
+      const tasks=[
+        {id:`en_${cls}_${lvl}_${dayNum}_1_v2`,icon:'📖',te:'పఠన అవగాహన',en:'Reading Comprehension',descTe:'చిన్న passage చదివి ప్రశ్నలకు జవాబులు',descEn:'Read and understand a short passage',fn:()=>runMCQ('Reading Comprehension',reading,`en_${cls}_${lvl}_${dayNum}_1_v2`,'Read the passage and answer five questions.','Read the passage and answer five questions.')},
+        {id:`en_${cls}_${lvl}_${dayNum}_2_v2`,icon:'🔎',te:'పదజాలం అన్వేషణ',en:'Vocabulary Detective',descTe:'పద అర్థాలు, context clues గుర్తించండి',descEn:'Build vocabulary using context clues',fn:()=>runMCQ('Vocabulary Detective',vocab,`en_${cls}_${lvl}_${dayNum}_2_v2`,'Choose the word that matches the meaning.','Choose the word that matches the meaning.')},
+        {id:`en_${cls}_${lvl}_${dayNum}_3_v2`,icon:'🧠',te:'వ్యాకరణ సవాలు',en:'Grammar Challenge',descTe:'Tenses, articles, nouns, verbs, pronouns',descEn:'Practice grammar and parts of speech',fn:()=>runMCQ('Grammar Challenge',pick(grammar,5),`en_${cls}_${lvl}_${dayNum}_3_v2`,'Choose the correct grammar answer.','Choose the correct grammar answer.')},
+        {id:`en_${cls}_${lvl}_${dayNum}_4_v2`,icon:'💬',te:'వాక్య నిర్మాణం',en:'Sentence Builder',descTe:'సరైన వాక్యాలు, conjunctions గుర్తించండి',descEn:'Build correct sentences and use conjunctions',fn:()=>runMCQ('Sentence Builder',pick(sentence,5),`en_${cls}_${lvl}_${dayNum}_4_v2`,'Choose the best sentence or word.','Choose the best sentence or word.')},
+        {id:`en_${cls}_${lvl}_${dayNum}_5_v2`,icon:'🌟',te:'పదాల వినియోగం',en:'Word Power',descTe:'సందర్భానికి సరిపోయే పదాన్ని ఎంచుకోండి',descEn:'Strengthen word meaning and usage',fn:()=>runMCQ('Word Power',pick(vocab.concat(sentence),5),`en_${cls}_${lvl}_${dayNum}_5_v2`,'Think about meaning and usage.','Think about meaning and usage.')}
+      ];
+      return seedTasks(tasks,cls,lvl,dayNum,subId);
+    }
+    const alpha=DMB_DATA.english.alphabet,sIdx=(dayNum*3)%(alpha.length-4),sliceAlpha=alpha.slice(sIdx,sIdx+4);
+    const tasks=[
+      {id:`en_${cls}_${lvl}_${dayNum}_1`,icon:'✍️',te:'Capital & Small Letters రాయడం',en:'Capital & Small Letters Tracing',descTe:`Letters: ${sliceAlpha.map(x=>x[0]+x[0].toLowerCase()).join(', ')}`,descEn:'Trace uppercase & lowercase letters',fn:()=>runTracingGame('English Letters Tracing ✍️',sliceAlpha.flatMap(x=>[x[0],x[0].toLowerCase()]),`en_${cls}_${lvl}_${dayNum}_1`)},
+      {id:`en_${cls}_${lvl}_${dayNum}_2`,icon:'🖼️',te:'Picture Identify & Word Match',en:'Picture Identify & Word Match',descTe:'బొమ్మ చూసి ఇంగ్లీష్ పదం గుర్తించండి',descEn:'Match pictures, letters & everyday words',fn:()=>runEnglishPicWordGame(words,alpha,`en_${cls}_${lvl}_${dayNum}_2`)},
+      {id:`en_${cls}_${lvl}_${dayNum}_3`,icon:'🃏',te:'Memory Pairs & Word Builder',en:'Funny Pairs & Word Builder',descTe:'జతలు కనుగొనండి & పదం కట్టండి',descEn:'Flip matching pairs & spell words',fn:()=>runEnglishFunnyMatchGame(words,`en_${cls}_${lvl}_${dayNum}_3`)},
+      {id:`en_${cls}_${lvl}_${dayNum}_4`,icon:'💬',te:'Opposites & Daily Conversation',en:'Opposites & Polite Conversation',descTe:'రోజువారీ సంభాషణ & వ్యతిరేక పదాలు',descEn:'Everyday English greetings & opposites',fn:()=>runEnglishConvGame(`en_${cls}_${lvl}_${dayNum}_4`)},
+      {id:`en_${cls}_${lvl}_${dayNum}_5`,icon:'🔎',te:'అక్షర శబ్దాల అన్వేషణ',en:'Letter & Sound Detective',descTe:'పదం మొదటి శబ్దాన్ని గుర్తించండి',descEn:'Find the beginning sound',fn:()=>{const bank=pick(DMB_DATA.english.alphabet,5),qs=bank.map(([letter,word,emoji])=>({p:`Which letter begins the word ${word}?`,big:`${emoji} ${word}`,o:opts3(letter,DMB_DATA.english.alphabet.map(x=>x[0])),a:letter,hint:`Listen to the first sound in ${word}.`}));runMCQ('Letter & Sound Detective',qs,`en_${cls}_${lvl}_${dayNum}_5`,'Find the first letter sound.','Find the first letter sound.');}}
     ];
-    tasks.push({id:`en_${cls}_${lvl}_${dayNum}_5`,icon:'🔎',te:cls<=2?'అక్షర శబ్దాల అన్వేషణ':'పద అర్థాల అన్వేషణ',en:cls<=2?'Letter & Sound Detective':'Vocabulary Detective',descTe:cls<=2?'పదం మొదటి శబ్దాన్ని గుర్తించండి':'ఇచ్చిన సూచనతో సరైన పదాన్ని గుర్తించండి',descEn:cls<=2?'Find the beginning sound':'Choose the word that matches the clue',fn:()=>{let qs;if(cls<=2){const bank=pick(DMB_DATA.english.alphabet,5);qs=bank.map(([letter,word,emoji])=>({p:`Which letter begins the word ${word}?`,big:`${emoji} ${word}`,o:opts3(letter,DMB_DATA.english.alphabet.map(x=>x[0])),a:letter,hint:`Listen to the first sound in ${word}.`}));}else{const bank=DMB_DATA.english.words.filter(w=>w.c<=cls);const sample=pick(bank,5);qs=sample.map(item=>({p:'Choose the word that matches this clue:',big:item.hint,o:opts3(item.w,bank.map(x=>x.w)),a:item.w,hint:'Read the clue carefully and think of the matching word.'}));}runMCQ(T('English Word Detective','English Word Detective'),qs,`en_${cls}_${lvl}_${dayNum}_5`,'సూచనను చదివి సరైన పదాన్ని ఎంచుకోండి.','Read the clue and choose the matching word.');}});
     return seedTasks(tasks,cls,lvl,dayNum,subId);
   }
 
