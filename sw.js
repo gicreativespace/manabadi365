@@ -1,8 +1,8 @@
-const CACHE_NAME = 'digital-mana-badi-master-365-v4';
+const CACHE_NAME = 'digital-mana-badi-master-365-v5';
 const ASSETS = [
   './',
   './index.html',
-  './curriculum-data.js', './learning-extras.js',
+  './curriculum-data.js', './learning-extras.js', './curriculum-365.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
