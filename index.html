@@ -148,7 +148,7 @@ main{max-width:760px;margin:auto;padding:12px}
 .tl-badge{display:inline-block;font-size:11.5px;font-weight:900;color:var(--gd);background:#dff3e7;border:1px solid #bce4cc;border-radius:20px;padding:3px 11px;margin-bottom:5px}.tl-text{margin:0;font-size:15.5px;font-weight:800;color:var(--gdeep);line-height:1.45}
 @media(max-width:420px){.char-stage{gap:8px}.dlg{padding:8px 7px 7px;margin-bottom:16px}.dlg-txt{font-size:12.5px}#su-col .char-img-wrap img{height:182px}#gi-col .char-img-wrap img{height:156px}}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal-weekday{text-align:center;font-size:11px;font-weight:900;color:var(--muted);padding:5px 0}.cal-empty{min-height:64px}
-.cal-day{min-width:0;min-height:64px;padding:6px 2px;border:1.5px solid rgba(27,107,58,.16);border-radius:12px;background:#fff;color:var(--t);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 0 var(--m2);cursor:pointer}.cal-day b{font-size:16px;line-height:1.1}.cal-day small{font-size:9px;font-weight:800;color:var(--muted);white-space:nowrap}.cal-day.today{background:linear-gradient(135deg,#fff3bf,#ffd447);border-color:var(--gold);color:#3b2c00}.cal-day.done{background:var(--m);border-color:var(--g)}
+.cal-day{min-width:0;min-height:64px;padding:6px 2px;border:1.5px solid rgba(27,107,58,.16);border-radius:12px;background:#fff;color:var(--t);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 0 var(--m2);cursor:pointer}.cal-day b{font-size:16px;line-height:1.1}.cal-day small{font-size:9px;font-weight:800;color:var(--muted);white-space:nowrap}.cal-day.today{background:linear-gradient(135deg,#fff3bf,#ffd447);border-color:var(--gold);color:#3b2c00}.cal-day.leap-day{border-style:dashed;background:#f3f0ff;border-color:#8a78c9}.cal-day.done{background:var(--m);border-color:var(--g)}
 .cal-months{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.cal-months button{flex:none;border:1.5px solid var(--m2);background:#fff;border-radius:12px;padding:7px 10px;font:inherit;font-size:12px;font-weight:800;color:var(--muted)}.cal-months button.on{background:linear-gradient(135deg,var(--g),var(--gd));color:#fff;border-color:var(--gd)}
 @media(max-width:390px){.calendar-grid{gap:4px}.cal-day{min-height:56px;border-radius:9px}.cal-day b{font-size:14px}.cal-day small{font-size:8px}.cal-empty{min-height:56px}}
 .bubble{
@@ -524,6 +524,8 @@ function save() {
 const p2 = n => String(n).padStart(2, '0');
 const todayKey = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 S.programStartDate=S.programStartDate||todayKey();
+/* A leap-day launch starts on Feb 28 so Feb 29 repeats the same learning day. */
+if(/^\\d{4}-02-29$/.test(S.programStartDate))S.programStartDate=S.programStartDate.slice(0,8)+'28';
 S.lvl=2;
 /* Keep earlier completed/skipped activity records when merging the old levels. */
 ['doneTasks','skippedTasks'].forEach(field=>{
@@ -539,11 +541,24 @@ S.lvl=2;
 function parseDateKey(key){const [y,m,d]=String(key).split('-').map(Number);return new Date(y,m-1,d);}
 function dateKey(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
 function addCalendarDays(date,amount){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()+amount);return d;}
-function programDateForDay(n){return addCalendarDays(parseDateKey(S.programStartDate),Math.max(0,Math.min(364,n-1)));}
-function programDayForDate(d){const s=parseDateKey(S.programStartDate);return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(s.getFullYear(),s.getMonth(),s.getDate()))/86400000)+1;}
+function isLeapCalendarDate(d){return d.getMonth()===1&&d.getDate()===29;}
+/* Curriculum has exactly 365 learning days. Feb 29 is visible on the calendar but repeats Feb 28's learning day. */
+function programDateForDay(n){
+  const target=Math.max(1,Math.min(365,Number(n)||1));
+  let d=parseDateKey(S.programStartDate),count=1;
+  while(count<target){d=addCalendarDays(d,1);if(!isLeapCalendarDate(d))count++;}
+  return d;
+}
+function programDayForDate(value){
+  const start=parseDateKey(S.programStartDate),target=new Date(value.getFullYear(),value.getMonth(),value.getDate());
+  if(target<start)return 0;
+  let d=start,count=0;
+  while(d<=target&&count<365){if(!isLeapCalendarDate(d))count++;d=addCalendarDays(d,1);}
+  return Math.min(365,count);
+}
 function syncActiveDayToToday(){S.activeDay=Math.max(1,Math.min(365,programDayForDate(new Date())));return S.activeDay;}
 function programMonthKey(d){return d.getFullYear()+'-'+p2(d.getMonth()+1);}
-function programMonths(){const s=parseDateKey(S.programStartDate),e=addCalendarDays(s,364),a=[];let d=new Date(s.getFullYear(),s.getMonth(),1);while(d<=e){a.push({key:programMonthKey(d),date:new Date(d.getFullYear(),d.getMonth(),1)});d=new Date(d.getFullYear(),d.getMonth()+1,1);}return a;}
+function programMonths(){const s=parseDateKey(S.programStartDate),e=programDateForDay(365),a=[];let d=new Date(s.getFullYear(),s.getMonth(),1);while(d<=e){a.push({key:programMonthKey(d),date:new Date(d.getFullYear(),d.getMonth(),1)});d=new Date(d.getFullYear(),d.getMonth()+1,1);}return a;}
 function formatProgramDate(n){return programDateForDay(n).toLocaleDateString(isTeLang()?'te-IN':'en-IN',{day:'numeric',month:'long',year:'numeric'});}
 
 S.calMonth=S.calMonth&&/^\d{4}-\d{2}$/.test(S.calMonth)?S.calMonth:programMonthKey(new Date());
@@ -1496,8 +1511,8 @@ function calendar(monthParam) {
   for(let dateNo=1;dateNo<=last.getDate();dateNo++){
     const date=new Date(year,month-1,dateNo);
     if(date<start||date>end){cells.push('<div class="cal-empty"></div>');continue;}
-    const dayNo=programDayForDate(date),key=dateKey(date),isToday=key===todayKey(),isDone=!!S.doneDays[dayNo];
-    cells.push(`<button class="cal-day ${isToday?'today':''} ${isDone?'done':''}" onclick="location.hash='day/${dayNo}'" aria-label="${key}, Day ${dayNo}"><b>${dateNo}${isDone?' ⭐':''}</b><small>${T('రోజు','Day')} ${dayNo}</small></button>`);
+    const dayNo=programDayForDate(date),key=dateKey(date),isToday=key===todayKey(),isDone=!!S.doneDays[dayNo],isLeap=isLeapCalendarDate(date);
+    cells.push(`<button class="cal-day ${isToday?'today':''} ${isDone?'done':''} ${isLeap?'leap-day':''}" onclick="location.hash='day/${dayNo}'" aria-label="${key}, Day ${dayNo}${isLeap?', leap date repeats previous learning day':''}"><b>${dateNo}${isDone?' ⭐':''}</b><small>${isLeap?T('అదే పాఠం','Same lesson'):T('రోజు','Day')+' '+dayNo}</small></button>`);
   }
   const idx=months.findIndex(m=>m.key===S.calMonth),prev=idx>0?months[idx-1].key:'',next=idx<months.length-1?months[idx+1].key:'';
   app.innerHTML=`
@@ -1510,7 +1525,7 @@ function calendar(monthParam) {
       </div>
       <div class="cal-months">${months.map(m=>`<button class="${m.key===S.calMonth?'on':''}" onclick="location.hash='calendar/${m.key}'">${m.date.toLocaleDateString(isTeLang()?'te-IN':'en-IN',{month:'short',year:'2-digit'})}</button>`).join('')}</div>
       <div class="calendar-grid">${weekLabels.map(w=>`<div class="cal-weekday">${w}</div>`).join('')}${cells.join('')}</div>
-      <p style="font-size:12px;color:var(--muted);font-weight:700;margin:12px 2px 2px">${T('పసుపు రంగు = ఈరోజు · ⭐ = పూర్తయిన రోజు','Yellow = Today · ⭐ = Completed day')}</p>
+      <p style="font-size:12px;color:var(--muted);font-weight:700;margin:12px 2px 2px">${T('పసుపు = ఈరోజు · గీతల అంచు = లీప్ డే (అదే పాఠం) · ⭐ = పూర్తయిన రోజు','Yellow = Today · Dashed purple = Leap Day (same lesson) · ⭐ = Completed day')}</p>
     </div>
     <div class="card" style="padding:12px">
       <small>${T('రోజు సంఖ్యతో వెతకండి (1–365)','Jump to a Study Day (1–365)')}</small>
