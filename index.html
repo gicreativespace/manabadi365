@@ -564,7 +564,7 @@ function formatProgramDate(n){return programDateForDay(n).toLocaleDateString(isT
 S.calMonth=S.calMonth&&/^\d{4}-\d{2}$/.test(S.calMonth)?S.calMonth:programMonthKey(new Date());
 
 function updateSchoolStartDate(value){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)))return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value)))return;
   const d=parseDateKey(value);
   if(Number.isNaN(d.getTime())||dateKey(d)!==value)return;
   if(value.endsWith('-02-29')){alert(T('ఫిబ్రవరి 29 ప్రారంభ తేదీగా ఎంచుకోలేరు.','February 29 cannot be selected as the start date.'));return;}
