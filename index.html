@@ -475,6 +475,8 @@ window.IMG={
 };
 </script>
 <script src="./curriculum-data.js"></script>
+<script src="./learning-extras.js"></script>
+<script src="./curriculum-365.js"></script>
 <script>
 /* ---- Core State & Local Offline Persistence (localStorage + IndexedDB mirror) ---- */
 const $ = s => document.querySelector(s);
@@ -1559,7 +1561,8 @@ function day(dayNum,subId) {
     </div>
     <section class="card" style="border:1px solid #cfe8d8">
       <h4>💡 ${T('ఈరోజు జ్ఞాన కార్డులు','Today’s Knowledge Cards')}</h4>
-      ${DMB_DATA.subjects.map((subject,index)=>{const topic=DMB_DATA.evs.topics[(dayNum+index+S.cls)%DMB_DATA.evs.topics.length];const card=topic.cards[0];return `<div style="background:#f4fbf6;border-radius:13px;padding:10px;margin:7px 0"><b>${subject.icon} ${T(subject.te,subject.en)}</b><div style="font-size:13px;font-weight:800;margin-top:4px">${T(card.te,card.en)}</div><div style="font-size:12px;color:var(--muted)">${T(card.descTe,card.descEn)}</div></div>`;}).join('')}
+      <div style="background:#fff8df;border:1px solid #f0d98b;border-radius:12px;padding:9px 11px;margin:7px 0 10px;font-size:12px;font-weight:900;color:#755400">🧭 ${T(DMB365.theme(dayNum).te,DMB365.theme(dayNum).en)} · ${T('రోజు', 'Day')} ${dayNum}</div>
+      ${DMB_DATA.subjects.map(subject=>{const card=DMB365.card(subject.id,S.cls,dayNum);return `<div style="background:#f4fbf6;border-radius:13px;padding:10px;margin:7px 0"><b>${subject.icon} ${T(subject.te,subject.en)}</b><div style="font-size:13px;font-weight:900;margin-top:4px">${card.icon} ${T(card.titleTe,card.titleEn)}</div><div style="font-size:12px;color:var(--muted)">${T(card.descTe,card.descEn)}</div></div>`;}).join('')}
     </section>
     <section class="card"><h4>🌟 ${T('ఈరోజు మూడు ఆసక్తికర విషయాలు','Three Daily Facts')}</h4>
       ${[0,1,2].map(n=>{const fact=DMB_EXTRAS.facts[(dayNum*3+n-3)%DMB_EXTRAS.facts.length];return `<div style="padding:9px 0;border-bottom:1px solid var(--m2);font-size:13px;font-weight:800">${n+1}. ${T(fact[0],fact[1])}</div>`;}).join('')}
